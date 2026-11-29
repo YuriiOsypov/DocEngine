@@ -29,13 +29,13 @@
     "name": "Yurii Osypov",
     "email": "yurii.osypov@gmail.com"
   },
-  "homepage": "https://github.com/YuriiOsypov/docEngine/tree/main/apps/n8n-nodes-docengine",
+  "homepage": "https://github.com/YuriiOsypov/DocEngine/tree/main/apps/n8n-nodes-docengine",
   "bugs": {
-    "url": "https://github.com/YuriiOsypov/docEngine/issues"
+    "url": "https://github.com/YuriiOsypov/DocEngine/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/YuriiOsypov/docEngine.git",
+    "url": "git+https://github.com/YuriiOsypov/DocEngine.git",
     "directory": "apps/n8n-nodes-docengine"
   },
   "n8n": {
