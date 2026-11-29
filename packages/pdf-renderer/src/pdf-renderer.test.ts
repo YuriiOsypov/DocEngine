@@ -8,10 +8,12 @@ before(async () => {
 import { cellFieldId } from '@docengine/editor/node';
 import {
   generateDocumentPdf,
+  generatePdfBuffer,
   generatePdfFromTemplate,
   mergeTemplateAndDocument,
   renderDocumentToPdfDefinition,
 } from './index.js';
+import { buildFontRegistry as buildNodeFontRegistry } from './fonts.js';
 import { buildPdfTable, createPdfRenderContext, renderSegmentsToPdfContent, renderSegmentsToPdfProseBlocks, buildRepeatableSectionTitleNode, buildPdfSectionTitleNode } from './segment-renderer.js';
 import { htmlToPdfBlocks, isBlockLevelHtml, plainTextNewlinesToBrHtml, plainTextToPdfText, stampExplicitPdfBold, finalizePdfInlineParts } from './html-text.js';
 import { renderDocumentToPdfContent, shouldUseLegacyPdfExport } from './multipage-renderer.js';
@@ -866,7 +868,8 @@ describe('renderDocumentToPdfDefinition', () => {
     assert.equal(boldPart?.text, 'test\n');
   });
 
-  it('applies segment align metadata to centered prose', () => {
+  it('applies segment align metadata to centered prose', async () => {
+    await ensureDomEnvironment();
     const doc = {
       kind: 'template',
       version: 1,
@@ -2649,7 +2652,8 @@ describe('renderDocumentToPdfContent multipage', () => {
     assert.match(String(parts[0].text ?? ''), /\.\nLabel:/);
   });
 
-  it('applies segment alignment to centered h2 html blocks', () => {
+  it('applies segment alignment to centered h2 html blocks', async () => {
+    await ensureDomEnvironment();
     const doc = {
       kind: 'document',
       version: 2,
@@ -2806,6 +2810,39 @@ describe('generateDocumentPdf', () => {
     const buffer = await generateDocumentPdf(doc);
     assert.ok(buffer.length > 500);
     assert.equal(buffer.subarray(0, 4).toString('ascii'), '%PDF');
+  });
+
+  it('ignores fonts.families paths and still renders with a preset', async () => {
+    const poison = '/etc/passwd';
+    const registry = buildNodeFontRegistry({
+      preset: 'dejavu',
+      families: { Evil: { normal: poison, bold: poison, italics: poison, bolditalics: poison } },
+    });
+    assert.equal(registry.fonts.Evil, undefined);
+    for (const files of Object.values(registry.fonts)) {
+      assert.equal(Object.values(files).includes(poison), false);
+    }
+
+    const doc = mergeTemplateAndDocument(makeTemplate(), makeDocument());
+    const buffer = await generateDocumentPdf(doc, {
+      fonts: {
+        preset: 'dejavu',
+        families: { Evil: { normal: poison } },
+      },
+    });
+    assert.equal(buffer.subarray(0, 4).toString('ascii'), '%PDF');
+  });
+
+  it('rejects pdfmake image file paths before printing', async () => {
+    const { fonts } = buildNodeFontRegistry({ preset: 'dejavu' });
+    await assert.rejects(
+      () =>
+        generatePdfBuffer(
+          { content: [{ image: '/etc/passwd', width: 40 }] } as any,
+          fonts as any,
+        ),
+      /not allowed/,
+    );
   });
 
   it('omits hidden section titles from the JSON API renderer', () => {

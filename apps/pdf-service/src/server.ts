@@ -1,11 +1,12 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { isAuthorized } from './auth.js';
-import { exposureWarning, loadConfig, type PdfServiceConfig } from './config.js';
+import { assertBindAllowed, loadConfig, type PdfServiceConfig } from './config.js';
 import { createRenderGate } from './gate.js';
 import { HttpError } from './httpError.js';
 import { renderInWorker } from './renderInWorker.js';
 import { RenderFailed, type RenderJob, type RenderOutput } from './renderJob.js';
+import { sanitizeFonts } from './sanitizeFonts.js';
 
 export type RenderFn = (job: RenderJob) => Promise<RenderOutput>;
 
@@ -53,7 +54,7 @@ function isDoc(value: unknown): value is Record<string, unknown> {
 function pdfOptions(body: Record<string, unknown>, pageSetup?: unknown) {
   return {
     pageSetup: pageSetup ?? body.pageSetup,
-    fonts: body.fonts,
+    fonts: sanitizeFonts(body.fonts),
     fieldValueStyle: body.fieldValueStyle,
     fieldHighlight: body.fieldHighlight,
     hideEmptyValues: body.hideEmptyValues === true,
@@ -188,6 +189,7 @@ export function startPdfService(overrides?: {
   render?: RenderFn;
 }): ReturnType<typeof createServer> {
   const config = overrides?.config ?? loadConfig();
+  assertBindAllowed(config);
   const server = createPdfServer({ config, render: overrides?.render });
   server.listen(config.port, config.host, () => {
     const addr = server.address();
@@ -195,8 +197,6 @@ export function startPdfService(overrides?: {
     console.log(
       `pdf-service listening on http://${config.host}:${port} (auth ${config.apiKey ? 'on' : 'off'})`,
     );
-    const warning = exposureWarning(config);
-    if (warning) console.warn(warning);
   });
   return server;
 }

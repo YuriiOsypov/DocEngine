@@ -147,6 +147,38 @@ describe('pdf-service http', () => {
     });
   });
 
+  it('returns 413 when the body exceeds the configured limit', async () => {
+    await withServer(async () => pdf, { PDF_MAX_BODY_BYTES: '32' }, async (port) => {
+      const res = await post(port, '{"template":{"a":1},"document":{"b":2}}');
+      assert.equal(res.status, 413);
+      assert.deepEqual(JSON.parse(res.text), { error: 'Request body is too large.' });
+    });
+  });
+
+  it('strips fonts.families before render', async () => {
+    let seenFonts: unknown;
+    await withServer(
+      async (job) => {
+        seenFonts = job.op === 'template-pdf' ? job.input.fonts : undefined;
+        return pdf;
+      },
+      {},
+      async (port) => {
+        const body = JSON.stringify({
+          template: { kind: 'template' },
+          document: { kind: 'field' },
+          fonts: {
+            preset: 'dejavu',
+            families: { Evil: { normal: '/etc/passwd' } },
+          },
+        });
+        const res = await post(port, body);
+        assert.equal(res.status, 200);
+      },
+    );
+    assert.deepEqual(seenFonts, { preset: 'dejavu' });
+  });
+
   it('rejects work past the concurrency cap', async () => {
     let calls = 0;
     let release: (() => void) | undefined;

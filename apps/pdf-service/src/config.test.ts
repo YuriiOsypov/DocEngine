@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { exposureWarning, isLoopbackHost, loadConfig } from './config.js';
+import { assertBindAllowed, exposureWarning, isLoopbackHost, loadConfig } from './config.js';
 
 describe('loadConfig', () => {
   it('binds loopback unless PDF_SERVICE_HOST is set', () => {
@@ -32,6 +32,17 @@ describe('loadConfig', () => {
     assert.match(
       exposureWarning(loadConfig({ PDF_SERVICE_HOST: '0.0.0.0' })) ?? '',
       /PDF_SERVICE_API_KEY/,
+    );
+  });
+
+  it('refuses a non-loopback bind without an API key', () => {
+    assert.throws(
+      () => assertBindAllowed(loadConfig({ PDF_SERVICE_HOST: '0.0.0.0' })),
+      /PDF_SERVICE_API_KEY/,
+    );
+    assert.doesNotThrow(() => assertBindAllowed(loadConfig({})));
+    assert.doesNotThrow(() =>
+      assertBindAllowed(loadConfig({ PDF_SERVICE_HOST: '0.0.0.0', PDF_SERVICE_API_KEY: 'k' })),
     );
   });
 });

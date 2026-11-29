@@ -68,22 +68,13 @@ export function buildFontRegistry(
   // Case-insensitive preset lookup so 'Inter', 'inter', 'Roboto', 'roboto' all resolve correctly.
   const presetEntry = Object.entries(presets).find(([k]) => k.toLowerCase() === requestedLower);
   const preset = presetEntry?.[1] ?? presets.Roboto ?? presets.dejavu;
+  // Only named presets supply file/VFS paths. `families` is ignored so callers
+  // cannot point pdfmake at arbitrary local paths (Node) or unexpected VFS keys.
   const defaultFont = fontSetup.defaultFont ?? (presetEntry ? presetEntry[0] : 'Roboto');
 
   const fonts: Record<string, FontFiles> = {
     [defaultFont]: { ...preset },
   };
-
-  if (fontSetup.families) {
-    for (const [family, files] of Object.entries(fontSetup.families)) {
-      fonts[family] = {
-        normal: files.normal,
-        bold: files.bold ?? files.normal,
-        italics: files.italics ?? files.normal,
-        bolditalics: files.bolditalics ?? files.bold ?? files.normal,
-      };
-    }
-  }
 
   function resolveFontName(name?: string | null): string {
     const raw = String(name ?? '').trim();

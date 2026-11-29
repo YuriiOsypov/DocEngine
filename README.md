@@ -6,6 +6,11 @@ DocEngine lets you design structured document templates (sections, fields, catal
 
 **[Website](https://docengine.pro)** · **[Documentation](https://docengine.pro/docs)** · **[Playground](https://docengine.pro/playground)**
 
+[![@docengine/editor](https://img.shields.io/npm/v/@docengine/editor?label=%40docengine%2Feditor)](https://www.npmjs.com/package/@docengine/editor)
+[![@docengine/engine](https://img.shields.io/npm/v/@docengine/engine?label=%40docengine%2Fengine)](https://www.npmjs.com/package/@docengine/engine)
+[![@docengine/pdf-renderer](https://img.shields.io/npm/v/@docengine/pdf-renderer?label=%40docengine%2Fpdf-renderer)](https://www.npmjs.com/package/@docengine/pdf-renderer)
+[![@docengine/field-date](https://img.shields.io/npm/v/@docengine/field-date?label=%40docengine%2Ffield-date)](https://www.npmjs.com/package/@docengine/field-date)
+
 <p align="center">
   <img src="./apps/n8n-nodes-docengine/nodes/DocEngine/docengine.svg" alt="DocEngine" width="72" />
 </p>
@@ -129,12 +134,20 @@ docEngine/
 
 Full editor API: [`packages/editor/SPECIFICATIONS.md`](./packages/editor/SPECIFICATIONS.md)
 
+## Install from npm
+
+```bash
+npm install @docengine/editor @editorjs/editorjs
+```
+
+`@docengine/editor` pulls in `@docengine/engine` and `@docengine/pdf-renderer`. Date fields are separate: `npm install @docengine/field-date`. Use a `^0.1.0` range. A `0.0.x` caret matches only one exact version.
+
 ## Quick start
 
 ### Prerequisites
 
-- Node.js 20+
-- npm (workspaces) — `package-lock.json` is the primary lockfile
+- Node.js 22 (CI) or 20+
+- npm workspaces — `package-lock.json` is the only lockfile
 
 ### Install
 
@@ -255,6 +268,8 @@ This node is **not** in n8n’s verified catalog (utility / local renderer). Det
 - [Salesforce integration](./integrations/salesforce/README.md) — deploy, packaging, PDF, LWS
 - [PDF renderer](./packages/pdf-renderer/README.md) — browser vs Node entry points; see also [PDF layout & pagination](#pdf-layout--pagination)
 - [Editor preview specs](./packages/editor/SPECIFICATIONS.md#11-preview) — HTML preview vs PDF export behavior
+- [Security](./SECURITY.md) — how to report a vulnerability
+- [Contributing](./CONTRIBUTING.md) — local setup, tests, and versioning
 
 ## License
 

@@ -19,7 +19,11 @@ Unscoped [`docengine`](https://www.npmjs.com/package/docengine) on npmjs is an *
 
 ## Version
 
-Keep package versions in sync (currently `0.0.107` on npmjs across workspaces). Bump all four together before publish.
+The four packages share one version. This tree is `0.1.0`. npmjs may still show `0.0.107` until the next publish.
+
+Depend on them with a caret from `0.1.0` upward (`^0.1.0`). A `0.0.x` range does not work that way: `^0.0.107` matches only `0.0.107`, so every release used to force a bump of every internal dependency. Patch releases inside `0.1` do not.
+
+Bump all four together before publish, and tag the repo `v0.1.0` (or the version you actually publish).
 
 ## Build
 
@@ -55,7 +59,7 @@ npm view @docengine/field-date version
 
 ## After publish
 
-In CoreEngine (default is already npm `0.0.107`):
+In CoreEngine (pin `^0.1.0` once `0.1.0` is on npmjs; the registry may still be `0.0.107` until then):
 
 ```bash
 npm run docengine:use-npm
@@ -77,4 +81,4 @@ npm run docengine:use-npm   # before committing CoreEngine package.json
 
 - Root `doc-engine` package is `"private": true` — only publish workspace packages under `packages/`.
 - `prepare` scripts build on install from git; registry consumers get `files`/`dist`/`lib` from the tarball.
-- Tag the DocEngine repo (`v0.0.107`) when you publish so hosts can pin source history.
+- Tag the DocEngine repo (`v0.1.0`, or the version you published) so hosts can pin source history.

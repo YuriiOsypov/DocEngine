@@ -57,6 +57,10 @@ export interface PdfFontSetup {
   defaultFont?: string;
   /** Named preset such as `dejavu`, `Inter`, or `Roboto`. */
   preset?: string;
+  /**
+   * @deprecated Ignored. Custom family file paths are not accepted (Node path
+   * safety). Use `preset` only.
+   */
   families?: Record<string, PdfFontFamilyFiles>;
 }
 

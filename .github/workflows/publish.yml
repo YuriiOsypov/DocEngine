@@ -59,8 +59,10 @@ jobs:
       - name: Install dependencies
         run: |
           test -f package-lock.json
+          # Fail the release if package.json and the lockfile disagree.
+          npm ci --no-fund --no-audit --ignore-scripts
           # Native Rollup optional binaries are unreliable on this runner.
-          # Keep the wasm build here only — it does not belong in package.json.
+          # The wasm override stays out of package.json; apply it only after ci.
           npm pkg set 'overrides.rollup=npm:@rollup/wasm-node@^4.64.1'
           npm install --no-fund --no-audit --ignore-scripts
           npm rebuild esbuild

@@ -1,6 +1,6 @@
 {
   "name": "@docengine/field-date",
-  "version": "0.0.107",
+  "version": "0.1.0",
   "description": "Reference DocEngine field plugin for the date field type",
   "type": "module",
   "main": "./dist/index.js",
@@ -17,11 +17,11 @@
     "README.md"
   ],
   "peerDependencies": {
-    "@docengine/editor": "0.0.107",
-    "@docengine/engine": "0.0.107"
+    "@docengine/editor": "^0.1.0",
+    "@docengine/engine": "^0.1.0"
   },
   "dependencies": {
-    "@docengine/engine": "0.0.107"
+    "@docengine/engine": "^0.1.0"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

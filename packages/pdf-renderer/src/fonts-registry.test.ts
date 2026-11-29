@@ -29,3 +29,26 @@ describe('buildFontRegistry resolveFontName', () => {
     assert.equal(robotoRegistry.resolveFontName('Roboto'), 'Roboto');
   });
 });
+
+describe('buildFontRegistry ignores custom families', () => {
+  it('does not register caller-supplied font file paths', () => {
+    const poison = '/etc/passwd';
+    const registry = buildFontRegistry(BROWSER_FONT_PRESETS, {
+      preset: 'Roboto',
+      families: {
+        Evil: {
+          normal: poison,
+          bold: poison,
+          italics: poison,
+          bolditalics: poison,
+        },
+      },
+    });
+
+    assert.equal(registry.fonts.Evil, undefined);
+    for (const files of Object.values(registry.fonts)) {
+      assert.equal(Object.values(files).includes(poison), false);
+    }
+    assert.equal(registry.resolveFontName('Evil'), registry.defaultFont);
+  });
+});

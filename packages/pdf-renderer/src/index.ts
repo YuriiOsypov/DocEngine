@@ -4,6 +4,7 @@ export { renderDocumentToPdfContent } from './multipage-renderer.js';
 export { renderSinglePagePdfContent } from './segment-renderer.js';
 export { generateDocumentPdf, generatePdfBuffer, generatePdfFromTemplate } from './generate-pdf.js';
 export { buildFontRegistry, FONT_PRESETS } from './fonts.js';
+export { assertSafePdfmakeImages } from './safe-pdf-images.js';
 export {
   mmToPt,
   marginMmToPt,

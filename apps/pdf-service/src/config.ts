@@ -3,7 +3,7 @@
  * Env:
  *   PDF_SERVICE_HOST (default 127.0.0.1) — set only to expose the process
  *   PORT (default 3920)
- *   PDF_SERVICE_API_KEY (unset = no auth; required before a non-loopback bind)
+ *   PDF_SERVICE_API_KEY (unset = no auth on loopback; required before a non-loopback bind)
  *   PDF_MAX_BODY_BYTES (default 5 MiB)
  *   PDF_SERVICE_RENDER_TIMEOUT_MS (default 30000)
  *   PDF_SERVICE_MAX_CONCURRENCY (default 2)
@@ -77,4 +77,10 @@ export function exposureWarning(config: PdfServiceConfig): string | null {
     return 'pdf-service is reachable beyond loopback without PDF_SERVICE_API_KEY. Set a key before exposing it.';
   }
   return null;
+}
+
+/** Refuses to bind a non-loopback address until an API key is configured. */
+export function assertBindAllowed(config: PdfServiceConfig): void {
+  const warning = exposureWarning(config);
+  if (warning) throw new Error(warning);
 }

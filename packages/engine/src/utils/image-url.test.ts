@@ -26,6 +26,17 @@ describe('isAllowedImageUrl', () => {
     assert.equal(isAllowedImageUrl(''), false);
   });
 
+  it('rejects https targets that are loopback, private, or metadata hosts', () => {
+    assert.equal(isAllowedImageUrl('https://127.0.0.1/secret'), false);
+    assert.equal(isAllowedImageUrl('https://10.0.0.5/logo.png'), false);
+    assert.equal(isAllowedImageUrl('https://192.168.1.10/logo.png'), false);
+    assert.equal(isAllowedImageUrl('https://169.254.169.254/latest/meta-data'), false);
+    assert.equal(isAllowedImageUrl('https://[::1]/secret'), false);
+    assert.equal(isAllowedImageUrl('https://metadata.google.internal/computeMetadata/v1/'), false);
+    assert.equal(isAllowedImageUrl('https://cdn.example/logo.png'), true);
+    assert.equal(isAllowedImageUrl('https://1.1.1.1/logo.png'), true);
+  });
+
   it('lets a host allowlist permit http without reopening javascript', () => {
     setImageUrlAllowlist((url) => url.startsWith('http://localhost'));
     assert.equal(isAllowedImageUrl('http://localhost:8008/logo.png'), true);

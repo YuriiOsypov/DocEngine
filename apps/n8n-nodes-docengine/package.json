@@ -57,8 +57,8 @@
   },
   "dependencies": {},
   "devDependencies": {
-    "@docengine/engine": "0.0.105",
-    "@docengine/pdf-renderer": "0.0.105",
+    "@docengine/engine": "^0.1.0",
+    "@docengine/pdf-renderer": "^0.1.0",
     "esbuild": "^0.25.12",
     "linkedom": "^0.18.12",
     "pdfmake": "^0.2.20"

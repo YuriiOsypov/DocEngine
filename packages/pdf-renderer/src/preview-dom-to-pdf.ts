@@ -361,7 +361,8 @@ function emitImageTokenBlocks(childEl: any, ctx: { imageMap: Map<string, string>
     const imgEl = tok.querySelector('img');
     const src = imgEl?.getAttribute('src') || imgEl?.src || '';
     const dataUrl = src ? ctx.imageMap.get(src) : undefined;
-    if (!dataUrl) continue;
+    // pdfmake treats non-data: strings as filesystem paths on Node.
+    if (!dataUrl || !dataUrl.trim().toLowerCase().startsWith('data:')) continue;
 
     const maxWidthStr =
       tok.style?.getPropertyValue('--field-image-max-width') ||

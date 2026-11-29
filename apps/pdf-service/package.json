@@ -1,6 +1,6 @@
 {
   "name": "pdf-service",
-  "version": "0.0.105",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,9 +9,9 @@
     "start": "node dist/server.js",
     "dev": "npm run build && node --watch dist/server.js",
     "prepare": "npm run build",
-    "test": "npm run build && node --test dist/config.test.js dist/auth.test.js dist/server.test.js dist/renderInWorker.test.js"
+    "test": "npm run build && node --test dist/config.test.js dist/auth.test.js dist/sanitizeFonts.test.js dist/server.test.js dist/renderInWorker.test.js"
   },
   "dependencies": {
-    "@docengine/pdf-renderer": "0.0.105"
+    "@docengine/pdf-renderer": "^0.1.0"
   }
 }

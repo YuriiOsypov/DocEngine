@@ -3,11 +3,18 @@ import type { TDocumentDefinitions } from 'pdfmake/interfaces.js';
 import type { EditorDocument, PdfFontFamilyFiles, PdfGenerateInput, PdfRenderOptions } from './types.js';
 import { renderDocumentToPdfDefinition } from './document-pdf-definition-node.js';
 import { mergeTemplateAndDocument } from './merge-document.js';
+import { assertSafePdfmakeImages } from './safe-pdf-images.js';
 
 export function generatePdfBuffer(
   docDefinition: TDocumentDefinitions,
   fonts: Record<string, PdfFontFamilyFiles & { bold: string; italics: string; bolditalics: string }>,
 ): Promise<Buffer> {
+  try {
+    assertSafePdfmakeImages(docDefinition);
+  } catch (err) {
+    return Promise.reject(err);
+  }
+
   const printer = new PdfPrinter(fonts);
   const pdfDoc = printer.createPdfKitDocument(docDefinition);
 
