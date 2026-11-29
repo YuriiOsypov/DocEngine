@@ -79,6 +79,51 @@ describe('image-upload stub', () => {
     assert.ok(previewEmpty.classList.contains('field-token--empty'));
   });
 
+  it('does not assign javascript or http image URLs to img.src', async () => {
+    const { parseHTML } = await import('linkedom');
+    const { window } = parseHTML('<!DOCTYPE html><html><body></body></html>');
+    globalThis.document = window.document;
+
+    const { registerBuiltinFields } = await import('../fields/handlers/index.js');
+    registerBuiltinFields();
+    const { SchemaRegistry } = await import('../registry/schema-registry.js');
+    const { createFieldToken } = await import('../fields/inline-fields.js');
+
+    const registry = new SchemaRegistry();
+    registry.updateFieldSchema('logo', {
+      type: 'image',
+      name: 'logo',
+      label: 'logo',
+      maxWidth: 320,
+    });
+    const ctx = { getRegistry: () => registry };
+
+    const token = createFieldToken(
+      'logo',
+      { url: 'javascript:alert(1)', caption: 'Cap' },
+      'logo',
+      ctx,
+    );
+    assert.equal(token.querySelector('img'), null);
+    assert.equal(token.textContent, 'Cap');
+
+    const remote = createFieldToken(
+      'logo',
+      { url: 'http://127.0.0.1/secret.png', caption: '' },
+      'logo',
+      ctx,
+    );
+    assert.equal(remote.querySelector('img'), null);
+
+    const https = createFieldToken(
+      'logo',
+      { url: 'https://cdn.example/logo.png', caption: '' },
+      'logo',
+      ctx,
+    );
+    assert.equal(https.querySelector('img')?.getAttribute('src'), 'https://cdn.example/logo.png');
+  });
+
   it('does not put large data URLs into token data-value (LWS attribute limit)', async () => {
     const { parseHTML } = await import('linkedom');
     const { window } = parseHTML('<!DOCTYPE html><html><body></body></html>');

@@ -1,3 +1,4 @@
+import { isAllowedImageUrl } from '@docengine/engine';
 import { wireModalEscape } from './wire-modal-escape.js';
 import { FIELD_PICKER_POSITION_COOKIE, wireModalMove } from './wire-modal-move.js';
 import {
@@ -122,7 +123,7 @@ export function createSignatureModal({ parent = null }: { parent?: HTMLElement |
   function loadExisting(url: string) {
     clearCanvas();
     fillWhiteBackground();
-    if (!url || !canvas) return;
+    if (!url || !canvas || !isAllowedImageUrl(url)) return;
     const img = new Image();
     img.onload = () => {
       const ctx = getCtx();

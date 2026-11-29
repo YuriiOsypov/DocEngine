@@ -40,7 +40,7 @@ import {
   extractFormulaDependencyFieldIds,
 } from '../core/computed-formula.js';
 import { enrichComputedValues } from '../core/document-io.js';
-import { formatNumericDisplay } from '@docengine/engine';
+import { formatNumericDisplay, isAllowedImageUrl } from '@docengine/engine';
 import {
   formatManualEditText,
 } from './manual-field-values.js';
@@ -748,22 +748,26 @@ export function updateFieldToken(token: any, value: any, placeholder: any, conte
     rememberLiveImageValue(fieldId, imgVal);
     token.classList.add('field-token--image');
     const maxW = Number(def.maxWidth) > 0 ? Number(def.maxWidth) : 320;
-    const thumb = document.createElement('img');
-    thumb.className = 'field-token__thumb';
-    thumb.draggable = false;
-    thumb.src = imgVal.url;
-    thumb.alt = imgVal.caption || def.altText || label;
-    // Explicit width helps Salesforce Blob.toPdf (ignores CSS max-width).
-    thumb.setAttribute('width', String(maxW));
-    thumb.style.maxWidth = `${maxW}px`;
-    thumb.style.width = `${maxW}px`;
-    thumb.style.height = 'auto';
-    token.appendChild(thumb);
-    if (imgVal.caption) {
-      const cap = document.createElement('span');
-      cap.className = 'field-token__caption';
-      cap.textContent = imgVal.caption;
-      token.appendChild(cap);
+    if (!isAllowedImageUrl(imgVal.url)) {
+      token.textContent = imgVal.caption || label;
+    } else {
+      const thumb = document.createElement('img');
+      thumb.className = 'field-token__thumb';
+      thumb.draggable = false;
+      thumb.src = imgVal.url;
+      thumb.alt = imgVal.caption || def.altText || label;
+      // Explicit width helps Salesforce Blob.toPdf (ignores CSS max-width).
+      thumb.setAttribute('width', String(maxW));
+      thumb.style.maxWidth = `${maxW}px`;
+      thumb.style.width = `${maxW}px`;
+      thumb.style.height = 'auto';
+      token.appendChild(thumb);
+      if (imgVal.caption) {
+        const cap = document.createElement('span');
+        cap.className = 'field-token__caption';
+        cap.textContent = imgVal.caption;
+        token.appendChild(cap);
+      }
     }
   } else if (
     (def?.picker === 'image' || def?.picker === 'signature') &&

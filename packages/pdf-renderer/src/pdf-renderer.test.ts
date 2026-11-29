@@ -1,5 +1,10 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { before, describe, it } from 'node:test';
+import { ensureDomEnvironment } from './html-environment.js';
+
+before(async () => {
+  await ensureDomEnvironment();
+});
 import { cellFieldId } from '@docengine/editor/node';
 import {
   generateDocumentPdf,

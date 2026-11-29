@@ -50,5 +50,5 @@ LWC: **Save + PDF** on `docEngineFiller`. Preview **View as PDF** (External) sen
 
 ## Alternative hosts
 
-- **`apps/pdf-service`** — same JSON bodies; `POST /api/v1/render/pdf` and legacy `POST /pdf/generate`.
+- **`apps/pdf-service`** — same JSON bodies; `POST /api/v1/render/pdf` and legacy `POST /pdf/generate`. Listens on `127.0.0.1` unless `PDF_SERVICE_HOST` is set. Optional `PDF_SERVICE_API_KEY` (Bearer, `X-Api-Key`, or Basic password). See [apps/pdf-service/README.md](../../apps/pdf-service/README.md).
 - **n8n + `n8n-nodes-docengine`** — webhook must expose `POST /api/v1/render/pdf` (or change `GENERATE_PATH` in `DocEnginePdfCallout`).

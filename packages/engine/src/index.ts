@@ -328,6 +328,7 @@ export {
 
 export { isFieldEmpty, isTableCellDisplayPlaceholder, stripFieldTokenCaretAnchors, isHtmlValueEmpty } from './utils/field-values.js';
 export { createEmptyImageValue, normalizeImageValue, isImageValueEmpty } from './utils/image-values.js';
+export { isAllowedImageUrl, setImageUrlAllowlist } from './utils/image-url.js';
 export {
   stripTreeNodeIds,
   stripTreeIdsFromFieldSchemas,

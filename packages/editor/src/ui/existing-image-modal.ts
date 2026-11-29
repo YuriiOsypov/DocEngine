@@ -1,3 +1,4 @@
+import { isAllowedImageUrl } from '@docengine/engine';
 import { listExistingImages, resolveExistingImage } from '../services/image-upload.js';
 import { wireModalEscape } from './wire-modal-escape.js';
 import {
@@ -115,7 +116,7 @@ export function createExistingImageModal({ parent = null }: { parent?: HTMLEleme
 
         const thumb = document.createElement('span');
         thumb.className = 'image-modal__existing-thumb';
-        if (item.url) {
+        if (item.url && isAllowedImageUrl(item.url)) {
           const img = document.createElement('img');
           img.alt = '';
           img.src = item.url;

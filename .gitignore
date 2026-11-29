@@ -7,6 +7,9 @@ apps/*/dist/
 .DS_Store
 .env
 *.log
+*.js.map
+*.d.ts.map
+packages/pdf-renderer/test-out.pdf
 .sfdx/
 .sf/
 .tmp-retrieve/

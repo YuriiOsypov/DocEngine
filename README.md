@@ -151,7 +151,7 @@ npm run dev
 # PrimeVue demo
 npm run dev:primevue
 
-# PDF service
+# Local PDF HTTP service (127.0.0.1). See apps/pdf-service/README.md
 npm run dev:pdf
 ```
 

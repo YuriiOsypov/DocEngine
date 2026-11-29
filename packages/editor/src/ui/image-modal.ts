@@ -1,3 +1,4 @@
+import { isAllowedImageUrl } from '@docengine/engine';
 import {
   uploadByFile,
   uploadByUrl,
@@ -96,7 +97,7 @@ export function createImageModal({ parent = null }: { parent?: HTMLElement | nul
   }
 
   function updatePreview(url: any) {
-    if (url) {
+    if (url && isAllowedImageUrl(url)) {
       previewImg.src = url;
       preview.hidden = false;
     } else {

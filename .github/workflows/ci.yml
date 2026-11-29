@@ -1,0 +1,46 @@
+# Typecheck and test on every push and pull request.
+# The n8n release workflow calls this and waits for it before npm publish.
+
+name: CI
+
+on:
+  push:
+    # All branches. Release tags are excluded here and run via publish.yml,
+    # which calls this workflow and waits for it before npm publish.
+    branches:
+      - '**'
+    tags-ignore:
+      - 'n8n-nodes-docengine-v*'
+  pull_request:
+  workflow_call:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Typecheck and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test

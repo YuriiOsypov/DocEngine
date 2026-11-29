@@ -1,12 +1,17 @@
+import { isAllowedImageUrl } from '@docengine/engine';
+
 /**
  * Fetch a single image URL and return a base64 data URL.
- * Supports data: URLs (returned as-is), blob: URLs, and http(s): URLs.
+ * Only data:, blob:, https:, and scheme-less paths are requested.
+ * Other schemes are refused before fetch. See setImageUrlAllowlist.
  */
 async function fetchImageAsDataUrl(url: string): Promise<string> {
-  if (!url) throw new Error('No URL');
-  if (url.startsWith('data:')) return url;
+  const trimmed = url.trim();
+  if (!trimmed) throw new Error('No URL');
+  if (!isAllowedImageUrl(trimmed)) throw new Error('Image URL scheme is not allowed');
+  if (trimmed.toLowerCase().startsWith('data:')) return trimmed;
 
-  const response = await fetch(url);
+  const response = await fetch(trimmed);
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
   if (typeof FileReader === 'undefined') {

@@ -7,14 +7,19 @@
  * Must be called before any import that uses document.createElement etc.
  */
 export async function ensureDomEnvironment(): Promise<void> {
-  if (typeof globalThis.document !== 'undefined') return;
+  const hasDocument = typeof globalThis.document !== 'undefined';
+  const hasParser = typeof (globalThis as { DOMParser?: unknown }).DOMParser !== 'undefined';
+  if (hasDocument && hasParser) return;
 
   const { parseHTML } = await import('linkedom');
-  const { window } = parseHTML('<!DOCTYPE html><html><body></body></html>');
+  if (!hasDocument) {
+    const { window } = parseHTML('<!DOCTYPE html><html><body></body></html>');
+    (globalThis as any).document = window.document;
+    (globalThis as any).Node = window.Node;
+    (globalThis as any).DocumentFragment = window.DocumentFragment;
+  }
+  if (hasParser) return;
 
-  (globalThis as any).document = window.document;
-  (globalThis as any).Node = window.Node;
-  (globalThis as any).DocumentFragment = window.DocumentFragment;
   (globalThis as any).DOMParser = class {
     parseFromString(markup: string, mimeType?: string) {
       if (mimeType !== 'text/html') {
