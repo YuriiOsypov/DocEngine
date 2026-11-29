@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./lib/.tsbuildinfo.build"
+  },
+  "exclude": [
+    "lib",
+    "dist",
+    "node_modules",
+    "src/**/*.test.ts",
+    "src/sf-entry.ts"
+  ]
+}
