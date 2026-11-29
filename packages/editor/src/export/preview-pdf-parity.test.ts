@@ -45,7 +45,8 @@ before(async () => {
   const preview = await import('../fields/document-preview.js');
   renderDocumentPreview = preview.renderDocumentPreview;
 
-  const pdfPreview: any = await import('@docengine/pdf-renderer/browser');
+  const pdfBrowserEntry = '@docengine/pdf-renderer/browser';
+  const pdfPreview: any = await import(pdfBrowserEntry);
   previewDomToPdfContent = pdfPreview.previewDomToPdfContent;
   createRenderDocumentToPdfDefinitionFromPreview =
     pdfPreview.createRenderDocumentToPdfDefinitionFromPreview;

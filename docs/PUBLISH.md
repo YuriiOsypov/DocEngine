@@ -80,5 +80,5 @@ npm run docengine:use-npm   # before committing CoreEngine package.json
 ## Notes
 
 - Root `doc-engine` package is `"private": true` — only publish workspace packages under `packages/`.
-- `prepare` scripts build on install from git; registry consumers get `files`/`dist`/`lib` from the tarball.
+- `prepublishOnly` builds a package when it is published. `npm ci` does not build workspaces, because they depend on each other's output. Run `npm run build:packages` first (engine, then editor, then field-date and pdf-renderer).
 - Tag the DocEngine repo (`v0.1.0`, or the version you published) so hosts can pin source history.

@@ -18,9 +18,9 @@ export const isClientPdfAvailable = true;
 export async function generateDocumentPdfBlob(doc: any, options: any = {}) {
   try {
     const exportOptions = resolvePreviewExportOptions(doc, options);
-    const { generateDocumentPdfBlob: renderJsonDocumentPdfBlob } = await import(
-      '@docengine/pdf-renderer/browser'
-    );
+    // Non-literal specifier so the editor can compile before pdf-renderer is built.
+    const pdfBrowserEntry = '@docengine/pdf-renderer/browser';
+    const { generateDocumentPdfBlob: renderJsonDocumentPdfBlob } = await import(pdfBrowserEntry);
     return await renderJsonDocumentPdfBlob(doc, exportOptions);
   } catch (err: any) {
     const message = err instanceof Error ? err.message : String(err);

@@ -8,7 +8,6 @@
     "typecheck": "tsc -p tsconfig.json --pretty false",
     "start": "node dist/server.js",
     "dev": "npm run build && node --watch dist/server.js",
-    "prepare": "npm run build",
     "test": "npm run build && node --test dist/config.test.js dist/auth.test.js dist/sanitizeFonts.test.js dist/server.test.js dist/renderInWorker.test.js"
   },
   "dependencies": {
