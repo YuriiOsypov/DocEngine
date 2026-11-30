@@ -2797,6 +2797,67 @@ describe('generatePdfFromTemplate', () => {
     assert.equal(def.pageSize, resolvePageSize('letter'));
     assert.equal(def.content[0].text, 'Saved title');
   });
+
+  it('renders a 1000-row table without quadratic schema scans', async () => {
+    const benchTableId = 'bench_table';
+    const cols = ['sku', 'item', 'qty', 'price'];
+    const rowCount = 1000;
+    const template = {
+      kind: 'template',
+      version: 1,
+      time: Date.now(),
+      fieldSchemas: {
+        [benchTableId]: {
+          type: 'table',
+          name: 'Items',
+          label: 'Items',
+          columns: cols.map((c) => ({ key: c, label: c.toUpperCase(), name: c })),
+          cellType: 'text',
+        },
+      },
+      blocks: [
+        {
+          type: 'documentSection',
+          data: {
+            label: 'Order',
+            name: 'Order',
+            segments: [
+              { type: 'text', content: 'Order lines' },
+              { type: 'table', id: benchTableId },
+            ],
+            fieldValues: {},
+          },
+        },
+      ],
+    };
+    const document = {
+      kind: 'field',
+      version: 2,
+      time: Date.now(),
+      sections: {
+        Order: {
+          Items: Array.from({ length: rowCount }, (_, i) => ({
+            sku: `SKU-${i}`,
+            item: `Widget ${i}`,
+            qty: String((i % 9) + 1),
+            price: (i * 1.25).toFixed(2),
+          })),
+        },
+      },
+    };
+
+    const started = performance.now();
+    const buffer = await generatePdfFromTemplate({ template, document });
+    const elapsedMs = performance.now() - started;
+
+    assert.ok(Buffer.isBuffer(buffer));
+    assert.equal(buffer.subarray(0, 4).toString('ascii'), '%PDF');
+    // Pre-fix ~12s here from O(n^2) schema scans; keep a generous CI ceiling.
+    assert.ok(
+      elapsedMs < 8000,
+      `expected 1000-row PDF under 8s, got ${Math.round(elapsedMs)}ms`,
+    );
+  });
 });
 
 describe('generateDocumentPdf', () => {

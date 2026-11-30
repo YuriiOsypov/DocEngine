@@ -7,6 +7,8 @@ import {
   cellFieldId,
   isCellFieldId,
   parseCellFieldId,
+  listColumnCellFieldIds,
+  findColumnDisplayStyle,
   ensureCellSchemasForRows,
   buildRepeaterInstancesFromLabels,
   isSchemaReadonly,
@@ -125,6 +127,100 @@ describe('isCellFieldId', () => {
       colKey: 'first',
     });
     assert.equal(isCellFieldId(tableId, fieldSchemas), false);
+  });
+
+  it('parses and lists cells on large tables without quadratic cost', () => {
+    const tableId = 'big_table';
+    const columns = [
+      { key: 'c1', label: 'C1' },
+      { key: 'c2', label: 'C2' },
+      { key: 'c3', label: 'C3' },
+      { key: 'c4', label: 'C4' },
+    ];
+    const fieldSchemas: Record<string, any> = {
+      [tableId]: { type: 'table', label: 'Table', columns },
+    };
+    const rows = 800;
+    for (let i = 0; i < rows; i += 1) {
+      const rowKey = `row${i + 1}`;
+      for (const col of columns) {
+        const id = cellFieldId(tableId, rowKey, col.key);
+        fieldSchemas[id] = {
+          type: 'text',
+          label: col.label,
+          ...(i === 0 && col.key === 'c2'
+            ? { displayStyle: { fontWeight: 'bold' } }
+            : {}),
+        };
+      }
+    }
+
+    const sampleId = cellFieldId(tableId, 'row400', 'c3');
+    const started = Date.now();
+    let parsed = 0;
+    for (let i = 0; i < rows * columns.length; i += 1) {
+      const rowKey = `row${(i % rows) + 1}`;
+      const col = columns[i % columns.length];
+      const id = cellFieldId(tableId, rowKey, col.key);
+      const ref = parseCellFieldId(id, fieldSchemas);
+      if (ref?.tableFieldId === tableId && ref.rowKey === rowKey && ref.colKey === col.key) {
+        parsed += 1;
+      }
+      findColumnDisplayStyle(tableId, col.key, fieldSchemas);
+    }
+    const elapsedMs = Date.now() - started;
+
+    assert.equal(parsed, rows * columns.length);
+    assert.deepEqual(parseCellFieldId(sampleId, fieldSchemas), {
+      tableFieldId: tableId,
+      rowKey: 'row400',
+      colKey: 'c3',
+    });
+    assert.equal(listColumnCellFieldIds(tableId, 'c2', fieldSchemas).length, rows);
+    assert.deepEqual(findColumnDisplayStyle(tableId, 'c2', fieldSchemas), {
+      fontWeight: 'bold',
+    });
+    // Pre-fix: multi-second quadratic scans. Lookup should keep this well under 1s.
+    assert.ok(elapsedMs < 1000, `expected <1000ms, got ${elapsedMs}ms`);
+  });
+
+  it('keeps first-match order for prefix table ids and underscore column keys', () => {
+    // Object key order: shorter table id first — historical first-match wins.
+    const fieldSchemas: Record<string, any> = {
+      item: {
+        type: 'table',
+        columns: [{ key: 'name' }, { key: 'code' }, { key: 'name_code' }],
+      },
+      item_extra: {
+        type: 'table',
+        columns: [{ key: 'name' }],
+      },
+    };
+    assert.deepEqual(parseCellFieldId('item_row1_code', fieldSchemas), {
+      tableFieldId: 'item',
+      rowKey: 'row1',
+      colKey: 'code',
+    });
+    // Prefix table ids: `item` wins over `item_extra` for ids that both could claim.
+    assert.deepEqual(parseCellFieldId('item_extra_row1_name', fieldSchemas), {
+      tableFieldId: 'item',
+      rowKey: 'extra_row1',
+      colKey: 'name',
+    });
+    // Column order: `code` matches before `name_code` on the same id.
+    assert.deepEqual(parseCellFieldId('item_row1_name_code', fieldSchemas), {
+      tableFieldId: 'item',
+      rowKey: 'row1_name',
+      colKey: 'code',
+    });
+
+    // Live column reorder must be observed (table id list is cached, columns are not).
+    fieldSchemas.item.columns = [{ key: 'name' }, { key: 'name_code' }, { key: 'code' }];
+    assert.deepEqual(parseCellFieldId('item_row1_name_code', fieldSchemas), {
+      tableFieldId: 'item',
+      rowKey: 'row1',
+      colKey: 'name_code',
+    });
   });
 });
 

@@ -895,14 +895,51 @@ export function cellFieldId( tableFieldId: any, rowKey: any, colKey: any) {
   return `${tableFieldId}_${rowKey}_${colKey}`;
 }
 
+type CellFieldRef = { tableFieldId: string; rowKey: string; colKey: string };
+
 /**
- * @param {string} fieldId
- * @param {Record<string, import('../types.d.ts').FieldSchema>} [fieldSchemas]
- * @returns {{ tableFieldId: string, rowKey: string, colKey: string } | null}
+ * Per-fieldSchemas structural index.
+ * Caches table ids (not column arrays) so parseCellFieldId always reads live
+ * `schema.columns` and keeps the historical first-match order behavior.
+ * Column cell-id lists are invalidated via clearFieldSchemaLookup() after
+ * in-place structural mutations (ensure/prune/remove row helpers).
  */
-export function parseCellFieldId( fieldId: any, fieldSchemas: any = {}) {
-  for (const [tableId, schemaRaw] of Object.entries(fieldSchemas ?? {})) {
-    const schema = schemaRaw as SoftSchema;
+type FieldSchemaLookup = {
+  tableIds: string[];
+  columnCellIds: Map<string, string[]>;
+};
+
+const fieldSchemaLookups = new WeakMap<object, FieldSchemaLookup>();
+
+/**
+ * Column display-style memo for non-empty styles.
+ * Invalidated when the winning cell's displayStyle reference changes, when an
+ * earlier cell gains a style, or when the column's cell-id list identity changes.
+ * Empty results are not cached so in-place schema updates remain visible.
+ */
+type ColumnStyleCacheEntry = {
+  cellIds: string[];
+  sourceIndex: number;
+  sourceStyleRef: object | null | undefined;
+  style: Record<string, unknown>;
+};
+const columnStyleCaches = new WeakMap<object, Map<string, ColumnStyleCacheEntry>>();
+
+function columnLookupKey(tableFieldId: any, colKey: any) {
+  return `${tableFieldId}\0${colKey}`;
+}
+
+/**
+ * Same matching rules as the original linear scan: first table in object-key
+ * order whose id is a prefix, then first column whose key is a suffix.
+ */
+function matchCellFieldIdAgainstTableIds(
+  fieldId: string,
+  tableIds: string[],
+  fieldSchemas: Record<string, SoftSchema>,
+): CellFieldRef | null {
+  for (const tableId of tableIds) {
+    const schema = fieldSchemas[tableId];
     if (schema?.type !== 'table') continue;
     const prefix = `${tableId}_`;
     if (!fieldId.startsWith(prefix)) continue;
@@ -918,6 +955,54 @@ export function parseCellFieldId( fieldId: any, fieldSchemas: any = {}) {
   return null;
 }
 
+function buildFieldSchemaLookup(fieldSchemas: Record<string, SoftSchema>): FieldSchemaLookup {
+  const keys = Object.keys(fieldSchemas ?? {});
+  const tableIds: string[] = [];
+  for (const id of keys) {
+    if (fieldSchemas[id]?.type === 'table') tableIds.push(id);
+  }
+
+  const columnCellIds = new Map<string, string[]>();
+  for (const id of keys) {
+    if (fieldSchemas[id]?.type === 'table') continue;
+    const ref = matchCellFieldIdAgainstTableIds(id, tableIds, fieldSchemas);
+    if (!ref) continue;
+    const ck = columnLookupKey(ref.tableFieldId, ref.colKey);
+    const list = columnCellIds.get(ck);
+    if (list) list.push(id);
+    else columnCellIds.set(ck, [id]);
+  }
+
+  return { tableIds, columnCellIds };
+}
+
+function clearFieldSchemaLookup(fieldSchemas: any) {
+  if (!fieldSchemas || typeof fieldSchemas !== 'object') return;
+  fieldSchemaLookups.delete(fieldSchemas);
+  columnStyleCaches.delete(fieldSchemas);
+}
+
+function getFieldSchemaLookup(fieldSchemas: any = {}): FieldSchemaLookup {
+  const schemas = fieldSchemas && typeof fieldSchemas === 'object' ? fieldSchemas : {};
+  const cached = fieldSchemaLookups.get(schemas);
+  if (cached) return cached;
+  const lookup = buildFieldSchemaLookup(schemas);
+  fieldSchemaLookups.set(schemas, lookup);
+  return lookup;
+}
+
+/**
+ * @param {string} fieldId
+ * @param {Record<string, import('../types.d.ts').FieldSchema>} [fieldSchemas]
+ * @returns {{ tableFieldId: string, rowKey: string, colKey: string } | null}
+ */
+export function parseCellFieldId( fieldId: any, fieldSchemas: any = {}) {
+  if (!fieldId || typeof fieldId !== 'string') return null;
+  const schemas = fieldSchemas && typeof fieldSchemas === 'object' ? fieldSchemas : {};
+  const lookup = getFieldSchemaLookup(schemas);
+  return matchCellFieldIdAgainstTableIds(fieldId, lookup.tableIds, schemas);
+}
+
 /**
  * @param {string} fieldId
  * @param {Record<string, import('../types.d.ts').FieldSchema>} [fieldSchemas]
@@ -929,13 +1014,8 @@ export function isCellFieldId( fieldId: any, fieldSchemas: any = {}) {
 
 /** All cell field IDs for one table column (every row). */
 export function listColumnCellFieldIds( tableFieldId: any, colKey: any, fieldSchemas: any = {}) {
-  const prefix = `${tableFieldId}_`;
-  const suffix = `_${colKey}`;
-  return Object.keys(fieldSchemas).filter((id) => {
-    if (!id.startsWith(prefix) || !id.endsWith(suffix)) return false;
-    const rowPart = id.slice(prefix.length, id.length - suffix.length);
-    return rowPart.length > 0;
-  });
+  const lookup = getFieldSchemaLookup(fieldSchemas);
+  return lookup.columnCellIds.get(columnLookupKey(tableFieldId, colKey))?.slice() ?? [];
 }
 
 /** Copies list/choice option source settings from one table cell to every cell in the same column. */
@@ -988,17 +1068,58 @@ export function syncColumnListSourceSettings( fieldId: any, updated: any, fieldS
   return next;
 }
 
+function isNonEmptyDisplayStyle(style: any): style is Record<string, unknown> {
+  return !!style && typeof style === 'object' && Object.keys(style).length > 0;
+}
+
 export function findColumnDisplayStyle( tableFieldId: any, colKey: any, fieldSchemas: any) {
-  for (const id of listColumnCellFieldIds(tableFieldId, colKey, fieldSchemas)) {
-    const style = fieldSchemas[id]?.displayStyle;
-    if (style && typeof style === 'object' && Object.keys(style).length > 0) {
-      return { ...style };
+  const schemas = fieldSchemas && typeof fieldSchemas === 'object' ? fieldSchemas : {};
+  const lookup = getFieldSchemaLookup(schemas);
+  const cacheKey = columnLookupKey(tableFieldId, colKey);
+  const ids = lookup.columnCellIds.get(cacheKey) ?? [];
+
+  let styleCache = columnStyleCaches.get(schemas);
+  if (!styleCache) {
+    styleCache = new Map();
+    columnStyleCaches.set(schemas, styleCache);
+  }
+  const cached = styleCache.get(cacheKey);
+  if (cached && cached.cellIds === ids) {
+    let valid = cached.sourceStyleRef === schemas[ids[cached.sourceIndex]]?.displayStyle;
+    if (valid) {
+      for (let i = 0; i < cached.sourceIndex; i += 1) {
+        if (isNonEmptyDisplayStyle(schemas[ids[i]]?.displayStyle)) {
+          valid = false;
+          break;
+        }
+      }
     }
+    if (valid) return { ...cached.style };
+    styleCache.delete(cacheKey);
+  }
+
+  for (let i = 0; i < ids.length; i += 1) {
+    const style = schemas[ids[i]]?.displayStyle;
+    if (!isNonEmptyDisplayStyle(style)) continue;
+    const found = { ...style };
+    styleCache.set(cacheKey, {
+      cellIds: ids,
+      sourceIndex: i,
+      sourceStyleRef: style,
+      style: found,
+    });
+    return { ...found };
   }
   return null;
 }
 
-function createDefaultCellSchema( tableSchema: any, col: any, tableFieldId: any, fieldSchemas: any): SoftSchema {
+function createDefaultCellSchema(
+  tableSchema: any,
+  col: any,
+  tableFieldId: any,
+  fieldSchemas: any,
+  columnStyle?: Record<string, unknown> | null,
+): SoftSchema {
   const cellType = tableSchema.cellType ?? 'text';
   const columnLabel = col.label ?? col.name ?? col.key;
   const columnName = col.name ?? col.label ?? col.key;
@@ -1029,9 +1150,12 @@ function createDefaultCellSchema( tableSchema: any, col: any, tableFieldId: any,
   } else if (cellType === 'text') {
     cellSchema.defaultText = '';
   }
-  const columnStyle = findColumnDisplayStyle(tableFieldId, col.key, fieldSchemas);
-  if (columnStyle) {
-    cellSchema.displayStyle = columnStyle;
+  const style =
+    columnStyle !== undefined
+      ? columnStyle
+      : findColumnDisplayStyle(tableFieldId, col.key, fieldSchemas);
+  if (style) {
+    cellSchema.displayStyle = { ...style };
   }
   return cellSchema;
 }
@@ -1282,12 +1406,18 @@ export function ensureCellSchemas( tableSchema: any, tableFieldId: any, fieldSch
 export function ensureCellSchemasForRows( tableSchema: any, tableFieldId: any, fieldSchemas: any, rows: any) {
   const next = { ...fieldSchemas };
   const rowList = rows ?? [];
+  const columns = tableSchema?.columns ?? [];
+  // Resolve column display styles once — avoid per-cell schema scans while growing rows.
+  const columnStyles = new Map<string, Record<string, unknown> | null>();
+  for (const col of columns) {
+    columnStyles.set(col.key, findColumnDisplayStyle(tableFieldId, col.key, next));
+  }
 
   for (let rowIndex = 0; rowIndex < rowList.length; rowIndex += 1) {
     const row = rowList[rowIndex];
     const templateRow = rowIndex > 0 ? rowList[rowIndex - 1] : null;
 
-    for (const col of tableSchema?.columns ?? []) {
+    for (const col of columns) {
       const id = cellFieldId(tableFieldId, row.key, col.key);
       if (!next[id]) {
         let cellSchema = null;
@@ -1301,10 +1431,19 @@ export function ensureCellSchemasForRows( tableSchema: any, tableFieldId: any, f
             toRowKey: row.key,
           });
         }
-        next[id] = cellSchema ?? createDefaultCellSchema(tableSchema, col, tableFieldId, next);
+        next[id] =
+          cellSchema ??
+          createDefaultCellSchema(
+            tableSchema,
+            col,
+            tableFieldId,
+            next,
+            columnStyles.get(col.key) ?? null,
+          );
       }
     }
   }
+  clearFieldSchemaLookup(next);
   return next;
 }
 
@@ -1357,6 +1496,7 @@ export function removeTableRowCellData( tableFieldId: any, rowKey: any, fieldVal
     delete nextValues[id];
     delete nextSchemas[id];
   }
+  clearFieldSchemaLookup(nextSchemas);
   return { fieldValues: nextValues, fieldSchemas: nextSchemas };
 }
 
@@ -1374,6 +1514,7 @@ export function pruneTableCellDataForRows( tableFieldId: any, activeRowKeys: any
     delete nextSchemas[id];
   }
 
+  clearFieldSchemaLookup(nextSchemas);
   return { fieldValues: nextValues, fieldSchemas: nextSchemas };
 }
 
