@@ -19,6 +19,7 @@ export async function generateDocumentPdfBlob(doc: any, options: any = {}) {
   try {
     const exportOptions = resolvePreviewExportOptions(doc, options);
     // Literal specifier so Vite can resolve the alias / package export.
+    // Types come from pdf-renderer-browser.d.ts (pdf-renderer builds after editor).
     const { generateDocumentPdfBlob: renderJsonDocumentPdfBlob } = await import(
       '@docengine/pdf-renderer/browser'
     );
