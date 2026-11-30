@@ -146,7 +146,7 @@ npm install @docengine/editor @editorjs/editorjs
 
 ### Prerequisites
 
-- Node.js 22 (CI) or 20+
+- Node.js 24 (CI)
 - npm workspaces — `package-lock.json` is the only lockfile
 
 ### Install

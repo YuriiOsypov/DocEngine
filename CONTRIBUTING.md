@@ -12,7 +12,7 @@ npm test
 npm run typecheck
 ```
 
-Node.js 22 matches CI. Node.js 20 or newer is enough to run the demos.
+Node.js 24 matches CI. Node.js 24 or newer is required for local work that tracks CI.
 
 ```bash
 npm run dev          # ophthalmology demo
