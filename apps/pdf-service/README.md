@@ -4,7 +4,7 @@ Local HTTP front for `@docengine/pdf-renderer`. It accepts the same JSON as a Do
 
 This is not a Vite demo, and it is not the hosted DocEngine.pro API. It is one Node process. Put TLS in front of it before it is reachable off the machine.
 
-By default the process listens on `127.0.0.1` only. It refuses to start on any other address until `PDF_SERVICE_API_KEY` is set. A render runs in a worker thread with a V8 heap cap, a timeout (the worker is terminated), and a concurrency cap. Extra requests get **503** instead of queueing bodies in memory. Request bodies are capped (default 5 MiB) and PDF output is capped (default 25 MiB). Failures return `{ "error": "PDF generation failed." }` with no renderer message.
+By default the process listens on `127.0.0.1` only. It refuses to start on any other address until `PDF_SERVICE_API_KEY` is set. A render runs in a worker thread with a V8 heap cap, a timeout (the worker is terminated), and a concurrency cap. Extra requests get **503** instead of queueing bodies in memory. Request and headers idle timeouts are 30 s so a slow upload cannot hold a concurrency slot indefinitely. Request bodies are capped (default 5 MiB) and PDF output is capped (default 25 MiB). Failures return `{ "error": "PDF generation failed." }` with no renderer message.
 
 ## Fonts
 

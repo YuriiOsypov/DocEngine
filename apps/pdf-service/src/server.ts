@@ -122,6 +122,9 @@ function sendOutput(res: ServerResponse, output: RenderOutput): void {
   res.end(output.body);
 }
 
+/** Caps how long a client can hold a concurrency slot while trickling the body. */
+const REQUEST_IDLE_MS = 30_000;
+
 export function createPdfServer(options?: {
   config?: PdfServiceConfig;
   render?: RenderFn;
@@ -130,7 +133,7 @@ export function createPdfServer(options?: {
   const render = options?.render ?? ((job: RenderJob) => renderInWorker(job, config));
   const gate = createRenderGate(config.maxConcurrency);
 
-  return createServer(async (req, res) => {
+  const server = createServer(async (req, res) => {
     let held = false;
     try {
       const pathOnly = (req.url ?? '').split('?')[0] ?? '';
@@ -182,6 +185,10 @@ export function createPdfServer(options?: {
       if (held) gate.release();
     }
   });
+
+  server.requestTimeout = REQUEST_IDLE_MS;
+  server.headersTimeout = REQUEST_IDLE_MS;
+  return server;
 }
 
 export function startPdfService(overrides?: {

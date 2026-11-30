@@ -84,6 +84,16 @@ describe('pdf-service http', () => {
     await once(server, 'close');
   });
 
+  it('caps request and headers timeouts at 30s', () => {
+    const server = createPdfServer({
+      config: loadConfig({}),
+      render: async () => pdf,
+    });
+    assert.equal(server.requestTimeout, 30_000);
+    assert.equal(server.headersTimeout, 30_000);
+    server.close();
+  });
+
   it('requires PDF_SERVICE_API_KEY when configured', async () => {
     const key = 'de_test_key';
     await withServer(async () => pdf, { PDF_SERVICE_API_KEY: key }, async (port) => {
