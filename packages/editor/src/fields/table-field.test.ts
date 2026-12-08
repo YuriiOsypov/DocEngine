@@ -159,6 +159,30 @@ describe('table cell empty placeholder uses column field name', () => {
     assert.equal(cells[1].textContent, 'Level');
     assert.equal(cells[1].dataset.placeholder, 'Level');
   });
+
+  it('keeps column Name after List→Choice refresh that passes header Label as placeholder', () => {
+    const registry = new SchemaRegistry();
+    registry.setFieldSchemas(fieldSchemas);
+    const cellId = `${tableId}_row1_level`;
+    const table = buildTableElement(tableId, {}, {
+      designMode: true,
+      getRegistry: () => registry,
+      tableRows: [{ key: 'row1', label: '' }],
+    });
+    const token = table.querySelector(`.field-token--cell[data-field-id="${cellId}"]`);
+    assert.ok(token);
+
+    // Mimic the old type-change path that passed schema.label (column header).
+    updateFieldToken(
+      token,
+      '',
+      'Level of assistance/ Nivel de asis.',
+      { getRegistry: () => registry, isTableCell: true },
+    );
+
+    assert.equal((token.textContent ?? '').trim(), 'Level');
+    assert.equal(token.dataset.placeholder, 'Level');
+  });
 });
 
 describe('table column widths', () => {

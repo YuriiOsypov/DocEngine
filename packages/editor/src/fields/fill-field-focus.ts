@@ -117,16 +117,79 @@ export function moveFillFieldFocus(holder: any, direction: 1 | -1, getFieldSchem
   return next;
 }
 
-/**
- * Same scroll behavior as Tab between fill fields: only move when the token
- * is outside the visible area (`block: 'nearest'`).
- */
-export function scrollFillFieldIntoView(token: any) {
-  if (!token?.isConnected) return;
+/** Extra space below an auto-advanced field so it sits higher when a picker opens. */
+export const FILL_FIELD_AUTO_ADVANCE_BOTTOM_INSET = 168;
+
+function isScrollableOverflowY(value: string) {
+  return value === 'auto' || value === 'scroll' || value === 'overlay';
+}
+
+function readOverflowY(node: any): string {
   try {
-    token.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    const computed =
+      typeof window !== 'undefined' ? window.getComputedStyle?.(node)?.overflowY : '';
+    if (computed && computed !== 'visible') return computed;
   } catch {
-    token.scrollIntoView?.();
+    // linkedom / missing getComputedStyle
+  }
+  return String(node?.style?.overflowY || node?.style?.overflow || '');
+}
+
+function findFillFieldScrollParent(token: any): any {
+  let node = token?.parentElement ?? null;
+  while (node && node !== document.body && node !== document.documentElement) {
+    const overflowY = readOverflowY(node);
+    const canScroll =
+      isScrollableOverflowY(overflowY) &&
+      (node.scrollHeight ?? 0) > (node.clientHeight ?? 0) + 1;
+    if (canScroll) return node;
+    node = node.parentElement;
+  }
+  return typeof document !== 'undefined'
+    ? (document.scrollingElement ?? document.documentElement ?? null)
+    : null;
+}
+
+/**
+ * Scroll a fill token into view.
+ * Default matches Tab (`block: 'nearest'`). Pass `bottomInset` (auto-advance) to keep
+ * the field a bit higher so pickers are not pinned to the viewport edge.
+ */
+export function scrollFillFieldIntoView(
+  token: any,
+  options: { bottomInset?: number } = {},
+) {
+  if (!token?.isConnected) return;
+  const bottomInset = Math.max(0, Number(options.bottomInset) || 0);
+
+  if (!bottomInset) {
+    try {
+      token.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    } catch {
+      token.scrollIntoView?.();
+    }
+    return;
+  }
+
+  const scrollParent = findFillFieldScrollParent(token);
+  if (!scrollParent?.getBoundingClientRect || !token.getBoundingClientRect) {
+    try {
+      token.scrollIntoView?.({ block: 'center', inline: 'nearest' });
+    } catch {
+      token.scrollIntoView?.();
+    }
+    return;
+  }
+
+  const parentRect = scrollParent.getBoundingClientRect();
+  const tokenRect = token.getBoundingClientRect();
+  const visibleBottom = parentRect.bottom - bottomInset;
+  const visibleTop = parentRect.top + 12;
+
+  if (tokenRect.bottom > visibleBottom) {
+    scrollParent.scrollTop += tokenRect.bottom - visibleBottom;
+  } else if (tokenRect.top < visibleTop) {
+    scrollParent.scrollTop -= visibleTop - tokenRect.top;
   }
 }
 

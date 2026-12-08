@@ -33,6 +33,7 @@ import {
   getNextEditableFillFieldToken,
   shouldAdvanceFillFieldAfterPicker,
   scheduleAfterFillModalClose,
+  FILL_FIELD_AUTO_ADVANCE_BOTTOM_INSET,
   scrollFillFieldIntoView,
 } from './fill-field-focus.js';
 import {
@@ -278,13 +279,17 @@ function resolveFieldDef(fieldId: any, context: any) {
 
 export function getFieldDisplayLabel(fieldId: any, placeholder: any, context: any) {
   const def = resolveFieldDef(fieldId, context);
-  // Table cells: prefer the caller placeholder (`col.name ?? col.label`) and
-  // schema.name over the long column header label used as schema.label.
+  // Table cells: prefer the column field name over the long header label stored
+  // as schema.label (and over a placeholder that accidentally equals that header).
   if (context?.isTableCell) {
     const schema =
       registryFrom(context)?.getFieldSchemas()?.[fieldId] ??
       context?.fieldSchemas?.[fieldId];
-    const name = placeholder || schema?.name || def?.label || fieldId;
+    const schemaName = String(schema?.name ?? '').trim();
+    const schemaLabel = String(schema?.label ?? '').trim();
+    const ph = String(placeholder ?? '').trim();
+    if (schemaName && (!ph || ph === schemaLabel)) return schemaName;
+    const name = ph || schemaName || def?.label || fieldId;
     return String(name).trim() || fieldId;
   }
   const label = def?.label || placeholder || fieldId;
@@ -3739,7 +3744,9 @@ export async function pickFillFieldFromToken(
 
     if (nextToken?.isConnected) {
       restoreFillFieldFocusAfterPicker(nextToken.dataset.fieldId, holder, nextToken);
-      scrollFillFieldIntoView(nextToken);
+      scrollFillFieldIntoView(nextToken, {
+        bottomInset: FILL_FIELD_AUTO_ADVANCE_BOTTOM_INSET,
+      });
       scheduleAfterFillModalClose(() => {
         if (!nextToken.isConnected) return;
         const nextId = nextToken.dataset?.fieldId;
@@ -3747,6 +3754,10 @@ export async function pickFillFieldFromToken(
         if (!isFieldEditableInFillMode(nextSchema, { fieldId: nextId, fieldSchemas: getSchemas() })) {
           return;
         }
+        // Re-apply after the previous modal tears down so the next field sits higher.
+        scrollFillFieldIntoView(nextToken, {
+          bottomInset: FILL_FIELD_AUTO_ADVANCE_BOTTOM_INSET,
+        });
         void pickFillFieldFromToken(nextToken, callbacks, onUpdate, {
           schema: nextSchema,
           root: holder,

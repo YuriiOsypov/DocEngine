@@ -236,4 +236,63 @@ describe('fill-field-focus', () => {
     assert.deepEqual(calledWith, { block: 'nearest', inline: 'nearest' });
     token.remove();
   });
+
+  it('scrollFillFieldIntoView with bottomInset keeps the field higher in the scroll parent', async () => {
+    const focus = await import('./fill-field-focus.js');
+    const scroller = document.createElement('div');
+    scroller.style.overflowY = 'auto';
+    scroller.style.height = '200px';
+    // Force scrollable metrics for linkedom hosts.
+    Object.defineProperty(scroller, 'clientHeight', { value: 200, configurable: true });
+    Object.defineProperty(scroller, 'scrollHeight', { value: 800, configurable: true });
+    let scrollTop = 0;
+    Object.defineProperty(scroller, 'scrollTop', {
+      configurable: true,
+      get() {
+        return scrollTop;
+      },
+      set(value: number) {
+        scrollTop = Number(value) || 0;
+      },
+    });
+
+    const spacer = document.createElement('div');
+    spacer.style.height = '500px';
+    const token = createFieldToken('a', '', 'A');
+    scroller.append(spacer, token);
+    document.body.appendChild(scroller);
+
+    scroller.getBoundingClientRect = () =>
+      ({
+        top: 0,
+        bottom: 200,
+        left: 0,
+        right: 300,
+        width: 300,
+        height: 200,
+        x: 0,
+        y: 0,
+        toJSON() {},
+      }) as DOMRect;
+    token.getBoundingClientRect = () =>
+      ({
+        top: 170,
+        bottom: 196,
+        left: 20,
+        right: 120,
+        width: 100,
+        height: 26,
+        x: 20,
+        y: 170,
+        toJSON() {},
+      }) as DOMRect;
+
+    focus.scrollFillFieldIntoView(token, {
+      bottomInset: focus.FILL_FIELD_AUTO_ADVANCE_BOTTOM_INSET,
+    });
+
+    // Field bottom 196 > visible bottom (200 - 168 = 32) → scroll down by 164.
+    assert.equal(scroller.scrollTop, 196 - (200 - focus.FILL_FIELD_AUTO_ADVANCE_BOTTOM_INSET));
+    scroller.remove();
+  });
 });

@@ -1441,7 +1441,12 @@ export function createEditor(options: any = {}) {
 
       const ctx = { getRegistry: () => registry, fieldValueStyle };
       for (const token of holder.querySelectorAll(tokenSelector)) {
-        updateFieldToken(token, defaultValue, updated.label ?? token.dataset.placeholder, ctx);
+        const isCell = token.classList.contains('field-token--cell');
+        // Table cells show column Name, not the long header Label.
+        const placeholder = isCell
+          ? (updated.name ?? token.dataset.placeholder)
+          : (updated.label ?? token.dataset.placeholder);
+        updateFieldToken(token, defaultValue, placeholder, { ...ctx, isTableCell: isCell });
       }
 
       for (const wrapper of holder.querySelectorAll('.template-block')) {
@@ -1452,17 +1457,20 @@ export function createEditor(options: any = {}) {
         wrapper.classList.add(`template-block--${updated.type}`);
       }
 
+      // Readonly still syncs across the column; type/source do not.
       const cellRef = parseCellFieldId(previousFieldId, nextSchemas);
-      const syncedIds = cellRef
-        ? listColumnCellFieldIds(cellRef.tableFieldId, cellRef.colKey, nextSchemas)
-        : [];
-      const refreshIds = syncedIds.length ? syncedIds : [previousFieldId];
-      for (const id of refreshIds) {
-        refreshFieldSchemaInDom(id, ctx, holder);
-      }
-      if (syncedIds.length) {
+      if (cellRef) {
+        const columnIds = listColumnCellFieldIds(
+          cellRef.tableFieldId,
+          cellRef.colKey,
+          nextSchemas,
+        );
+        for (const id of columnIds) {
+          if (id === previousFieldId) continue;
+          refreshFieldSchemaInDom(id, ctx, holder);
+        }
         refreshTableColumnStylesForFieldIds(
-          syncedIds,
+          columnIds,
           registry.getFieldSchemas(),
           holder,
           fieldValueStyle,

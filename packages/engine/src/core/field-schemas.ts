@@ -1018,54 +1018,13 @@ export function listColumnCellFieldIds( tableFieldId: any, colKey: any, fieldSch
   return lookup.columnCellIds.get(columnLookupKey(tableFieldId, colKey))?.slice() ?? [];
 }
 
-/** Copies list/choice option source settings from one table cell to every cell in the same column. */
+/**
+ * List/choice type and option source are per-cell — do not copy them across the
+ * column. Kept as a named helper so hosts can still stage the updated schema.
+ */
 export function syncColumnListSourceSettings( fieldId: any, updated: any, fieldSchemas: any = {}) {
-  const cellRef = parseCellFieldId(fieldId, fieldSchemas);
-  if (!cellRef) return fieldSchemas;
-  if (updated.type !== 'list' && updated.type !== 'choice') return fieldSchemas;
-
-  const next = { ...fieldSchemas, [fieldId]: updated };
-  const columnIds = listColumnCellFieldIds(cellRef.tableFieldId, cellRef.colKey, next);
-
-  for (const id of columnIds) {
-    if (id === fieldId) continue;
-    const existing = next[id];
-    if (!existing || (existing.type !== 'list' && existing.type !== 'choice')) continue;
-
-    const patched = { ...existing };
-    if (updated.listSource === 'remote') {
-      patched.listSource = 'remote';
-      if (updated.sourceCollection) patched.sourceCollection = updated.sourceCollection;
-      else delete patched.sourceCollection;
-      if (updated.sourceLabelField) patched.sourceLabelField = updated.sourceLabelField;
-      else delete patched.sourceLabelField;
-      if (updated.sourcePresetId) patched.sourcePresetId = updated.sourcePresetId;
-      else delete patched.sourcePresetId;
-      if (updated.withCode) patched.withCode = true;
-      else delete patched.withCode;
-      delete patched.commonListId;
-      delete patched.items;
-    } else if (updated.commonListId) {
-      delete patched.listSource;
-      delete patched.sourceCollection;
-      delete patched.sourceLabelField;
-      delete patched.sourcePresetId;
-      patched.commonListId = updated.commonListId;
-      delete patched.withCode;
-      delete patched.items;
-    } else {
-      delete patched.listSource;
-      delete patched.sourceCollection;
-      delete patched.sourceLabelField;
-      delete patched.sourcePresetId;
-      delete patched.commonListId;
-      patched.items = updated.items?.length ? [...updated.items] : (existing.items ?? []);
-      if (updated.withCode != null) patched.withCode = updated.withCode;
-    }
-    next[id] = patched;
-  }
-
-  return next;
+  if (!updated) return fieldSchemas;
+  return { ...fieldSchemas, [fieldId]: updated };
 }
 
 /**
@@ -1095,10 +1054,13 @@ export function syncColumnReadonlySettings( fieldId: any, updated: any, fieldSch
   return next;
 }
 
-/** Apply column-scoped schema syncs (list sources + readonly) after a cell save. */
+/**
+ * Column-scoped schema sync after a cell save.
+ * Readonly still applies to the whole column; type and option source stay per-cell.
+ */
 export function syncColumnCellSettings( fieldId: any, updated: any, fieldSchemas: any = {}) {
-  const withList = syncColumnListSourceSettings(fieldId, updated, fieldSchemas);
-  return syncColumnReadonlySettings(fieldId, updated, withList);
+  const withCell = syncColumnListSourceSettings(fieldId, updated, fieldSchemas);
+  return syncColumnReadonlySettings(fieldId, updated, withCell);
 }
 
 function isNonEmptyDisplayStyle(style: any): style is Record<string, unknown> {
