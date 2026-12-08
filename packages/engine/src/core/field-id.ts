@@ -1,4 +1,9 @@
-import { labelToFieldKey, applyFieldIdChange, cellFieldId } from './field-schemas.js';
+import {
+  labelToFieldKey,
+  applyFieldIdChange,
+  cellFieldId,
+  migrateTableRowKeys,
+} from './field-schemas.js';
 import { walkSegments } from './segment-tree.js';
 import type { DocumentSectionData, EditorBlock, FieldSchema } from '../types.js';
 
@@ -446,7 +451,9 @@ export function migrateFieldIds(
     }
   }
 
-  return { fieldSchemas: schemas, blocks: nextBlocks };
+  // Normalize historical slug row keys (from labels/default text) to row1, row2, …
+  const rowMigrated = migrateTableRowKeys(nextBlocks, schemas);
+  return { fieldSchemas: rowMigrated.fieldSchemas, blocks: rowMigrated.blocks };
 }
 
 export function findSectionNameForNode(editable: HTMLElement | null | undefined): string {

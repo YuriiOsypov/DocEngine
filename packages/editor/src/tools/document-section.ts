@@ -357,6 +357,7 @@ export default class DocumentSection {
       designMode: !!this.config.designMode,
       mappingMode: !!this.config.mappingMode,
       getProtectFieldsInFillMode: this.config.getProtectFieldsInFillMode,
+      getProtectTextInFillMode: this.config.getProtectTextInFillMode,
       onDeleteField: (fieldId: any, token: any) => this.deleteInlineField(fieldId, token),
       onStructureChange: () => {
         this.updateSegmentsFromDom();
@@ -484,13 +485,19 @@ export default class DocumentSection {
               notifyChange();
             },
           });
-          col._unwireKeyboard = wireFieldTokenKeyboard(col, {
-            designMode: true,
-            getProtectFieldsInFillMode: options.getProtectFieldsInFillMode,
-            onDeleteField: options.onDeleteField,
-            onStructureChange: notifyChange,
-          });
         }
+
+        col._unwireKeyboard = wireFieldTokenKeyboard(col, {
+          designMode: !!designMode,
+          mappingMode: !!options.mappingMode,
+          editorHolder: options.editorHolder,
+          getRegistry: options.getRegistry,
+          getProtectFieldsInFillMode: options.getProtectFieldsInFillMode,
+          getProtectTextInFillMode: options.getProtectTextInFillMode,
+          onActivateFillField: options.onActivateFillField,
+          onDeleteField: options.onDeleteField,
+          onStructureChange: notifyChange,
+        });
       });
     });
   }
@@ -602,6 +609,7 @@ export default class DocumentSection {
       editorHolder: this.config.editorHolder,
       getRegistry: this.config.getRegistry,
       getProtectFieldsInFillMode: this.config.getProtectFieldsInFillMode,
+      getProtectTextInFillMode: this.config.getProtectTextInFillMode,
       onActivateFillField: async (token: any) => {
         const fieldOptions = this.getFieldOptions();
         const fieldId = token?.dataset?.fieldId;

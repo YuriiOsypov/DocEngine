@@ -57,7 +57,22 @@ function getBlockAncestor(node: any, container: any) {
   return null;
 }
 
-function isCaretAtLineStart(range: any, container: any) {
+function restoreCollapsedCaret(caretNode: any, caretOffset: any) {
+  if (!caretNode?.isConnected || caretNode.nodeType !== Node.TEXT_NODE) return;
+  try {
+    const nextRange = document.createRange();
+    if (typeof nextRange.setStart !== 'function') return;
+    nextRange.setStart(caretNode, Math.min(caretOffset, caretNode.textContent?.length ?? 0));
+    nextRange.collapse(true);
+    const sel = window.getSelection();
+    sel?.removeAllRanges();
+    sel?.addRange(nextRange);
+  } catch {
+    // linkedom / incomplete Range implementations — DOM edit still succeeded.
+  }
+}
+
+export function isCaretAtLineStart(range: any, container: any) {
   const { startContainer, startOffset } = range;
 
   if (startContainer.nodeType === Node.TEXT_NODE) {
@@ -78,7 +93,15 @@ function isCaretAtLineStart(range: any, container: any) {
   return false;
 }
 
-function mergeLineBackwardAtCaret(container: any, range: any) {
+export function isCaretAtLineEnd(range: any, container: any) {
+  const after = getNodeAfterCaret(range, container);
+  if (!after) return false;
+  if (after.nodeName === 'BR') return true;
+  if (isEditorBlockElement(after)) return true;
+  return false;
+}
+
+export function mergeLineBackwardAtCaret(container: any, range: any) {
   const before = getNodeBeforeCaret(range, container);
   if (!before) return false;
 
@@ -87,15 +110,7 @@ function mergeLineBackwardAtCaret(container: any, range: any) {
       range.startContainer.nodeType === Node.TEXT_NODE ? range.startContainer : null;
     const caretOffset = range.startOffset;
     before.remove();
-
-    const sel = window.getSelection();
-    if (caretNode?.isConnected) {
-      const nextRange = document.createRange();
-      nextRange.setStart(caretNode, Math.min(caretOffset, caretNode.textContent?.length ?? 0));
-      nextRange.collapse(true);
-      sel?.removeAllRanges();
-      sel?.addRange(nextRange);
-    }
+    restoreCollapsedCaret(caretNode, caretOffset);
     return true;
   }
 
@@ -133,6 +148,31 @@ function mergeLineBackwardAtCaret(container: any, range: any) {
   const sel = window.getSelection();
   sel?.removeAllRanges();
   sel?.addRange(mergeRange);
+  return true;
+}
+
+export function mergeLineForwardAtCaret(container: any, range: any) {
+  const after = getNodeAfterCaret(range, container);
+  if (!after) return false;
+
+  if (after.nodeName === 'BR') {
+    const caretNode =
+      range.startContainer.nodeType === Node.TEXT_NODE ? range.startContainer : null;
+    const caretOffset = range.startOffset;
+    after.remove();
+    restoreCollapsedCaret(caretNode, caretOffset);
+    return true;
+  }
+
+  if (!isEditorBlockElement(after)) return false;
+
+  const currentBlock = getBlockAncestor(range.startContainer, container);
+  if (!currentBlock || currentBlock === after) return false;
+
+  while (after.firstChild) {
+    currentBlock.appendChild(after.firstChild);
+  }
+  after.remove();
   return true;
 }
 
@@ -932,6 +972,24 @@ function resolveProtectFieldsInFillMode(options: any) {
   return options.protectFieldsInFillMode !== false;
 }
 
+function resolveProtectTextInFillMode(options: any) {
+  if (typeof options.getProtectTextInFillMode === 'function') {
+    return options.getProtectTextInFillMode() !== false;
+  }
+  return options.protectTextInFillMode !== false;
+}
+
+/** Mutating beforeinput types that edit static document text (not field chrome). */
+function isTextMutatingInputType(inputType: any) {
+  const type = String(inputType ?? '');
+  if (!type) return false;
+  if (type.startsWith('insert')) return true;
+  if (type.startsWith('delete')) return true;
+  if (type.startsWith('format')) return true;
+  if (type === 'historyUndo' || type === 'historyRedo') return true;
+  return false;
+}
+
 function selectionIncludesProtectedFieldTokens(container: any, protectFields: any) {
   if (!protectFields) return false;
   return getFieldTokensForClipboard(container).length > 0;
@@ -1016,6 +1074,17 @@ export function wireFieldTokenKeyboard(container: any, options: any = {}) {
 
   function handleBeforeInput(e: any) {
     if (isFillModalOverlayOpen()) return;
+
+    if (
+      !designMode &&
+      resolveProtectTextInFillMode(options) &&
+      !shouldIgnoreFieldDeleteKey(e.target) &&
+      isTextMutatingInputType(e.inputType)
+    ) {
+      e.preventDefault();
+      return;
+    }
+
     if (
       e.inputType === 'insertParagraph' &&
       !e.ctrlKey &&
@@ -1066,8 +1135,41 @@ export function wireFieldTokenKeyboard(container: any, options: any = {}) {
         return;
       }
 
+      // Native Backspace/Delete often fail on Enter-created `<br>` lines.
+      if (direction === 'backward' && isCaretAtLineStart(range, container)) {
+        if (mergeLineBackwardAtCaret(container, range)) {
+          e.preventDefault();
+          onStructureChange?.();
+        }
+        return;
+      }
+
+      if (direction === 'forward' && isCaretAtLineEnd(range, container)) {
+        if (mergeLineForwardAtCaret(container, range)) {
+          e.preventDefault();
+          onStructureChange?.();
+        }
+        return;
+      }
+
       const adjacent = findAdjacentFieldToken(range, direction, container);
       if (!adjacent) return;
+
+      // Prefer removing a bridging line break over pulling the field onto this line.
+      if (adjacent.bridgeBr) {
+        e.preventDefault();
+        adjacent.bridgeBr.remove();
+        onStructureChange?.();
+        return;
+      }
+
+      // Delete immediately before a field should remove the field so text after it
+      // becomes reachable — moveFieldTokenToCaret is a no-op and swallowed the key.
+      if (direction === 'forward') {
+        e.preventDefault();
+        deleteFieldToken(adjacent.token, onDeleteField, onStructureChange);
+        return;
+      }
 
       e.preventDefault();
       moveFieldTokenToCaret(adjacent.token, range, adjacent.bridgeBr);
@@ -1108,6 +1210,14 @@ export function wireFieldTokenKeyboard(container: any, options: any = {}) {
 
     if (direction === 'backward' && isCaretAtLineStart(range, container)) {
       if (mergeLineBackwardAtCaret(container, range)) {
+        e.preventDefault();
+        onStructureChange?.();
+      }
+      return;
+    }
+
+    if (direction === 'forward' && isCaretAtLineEnd(range, container)) {
+      if (mergeLineForwardAtCaret(container, range)) {
         e.preventDefault();
         onStructureChange?.();
       }
@@ -1190,6 +1300,7 @@ export function wireFieldTokenKeyboard(container: any, options: any = {}) {
 
       e.preventDefault();
       e.stopPropagation();
+      if (!designMode && resolveProtectTextInFillMode(options)) return;
       insertLineBreakAtCaret(container);
       normalizeEditableLineStructure(container);
       onStructureChange?.();
@@ -1198,11 +1309,12 @@ export function wireFieldTokenKeyboard(container: any, options: any = {}) {
 
     if (!designMode) {
       const protectFields = resolveProtectFieldsInFillMode(options);
+      const protectText = resolveProtectTextInFillMode(options);
 
       if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key === 'x') {
         if (
           !shouldIgnoreFieldDeleteKey(e.target) &&
-          selectionIncludesProtectedFieldTokens(container, protectFields)
+          (protectText || selectionIncludesProtectedFieldTokens(container, protectFields))
         ) {
           e.preventDefault();
           e.stopPropagation();
@@ -1216,7 +1328,7 @@ export function wireFieldTokenKeyboard(container: any, options: any = {}) {
         !e.metaKey &&
         !e.altKey &&
         !shouldIgnoreFieldDeleteKey(e.target) &&
-        selectionIncludesProtectedFieldTokens(container, protectFields)
+        (protectText || selectionIncludesProtectedFieldTokens(container, protectFields))
       ) {
         const sel = window.getSelection();
         if (sel && !sel.isCollapsed) {
@@ -1224,10 +1336,15 @@ export function wireFieldTokenKeyboard(container: any, options: any = {}) {
           e.stopPropagation();
           return;
         }
+        if (protectText) {
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
       }
 
       if (e.key === 'Backspace' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        if (!shouldIgnoreFieldDeleteKey(e.target) && !protectFields) {
+        if (!shouldIgnoreFieldDeleteKey(e.target) && !protectFields && !protectText) {
           const range = getCollapsedCaretRange(container);
           if (
             range &&
@@ -1257,15 +1374,27 @@ export function wireFieldTokenKeyboard(container: any, options: any = {}) {
   function handleCut(e: any) {
     if (designMode) return;
     if (shouldIgnoreFieldDeleteKey(e.target)) return;
+    if (resolveProtectTextInFillMode(options)) {
+      e.preventDefault();
+      return;
+    }
     if (!selectionIncludesProtectedFieldTokens(container, resolveProtectFieldsInFillMode(options))) {
       return;
     }
     e.preventDefault();
   }
 
+  function handlePaste(e: any) {
+    if (designMode) return;
+    if (shouldIgnoreFieldDeleteKey(e.target)) return;
+    if (!resolveProtectTextInFillMode(options)) return;
+    e.preventDefault();
+  }
+
   container.addEventListener('beforeinput', handleBeforeInput);
   container.addEventListener('input', handleInput);
   container.addEventListener('cut', handleCut);
+  container.addEventListener('paste', handlePaste);
   container.addEventListener('click', handleSelectionChange);
   container.addEventListener('keydown', handleKeyDown, true);
   document.addEventListener('selectionchange', handleSelectionChange);
@@ -1274,6 +1403,7 @@ export function wireFieldTokenKeyboard(container: any, options: any = {}) {
     container.removeEventListener('beforeinput', handleBeforeInput);
     container.removeEventListener('input', handleInput);
     container.removeEventListener('cut', handleCut);
+    container.removeEventListener('paste', handlePaste);
     container.removeEventListener('click', handleSelectionChange);
     container.removeEventListener('keydown', handleKeyDown, true);
     document.removeEventListener('selectionchange', handleSelectionChange);

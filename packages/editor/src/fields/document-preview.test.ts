@@ -92,6 +92,55 @@ describe('collapseBlankSpacingBeforeTables', () => {
 });
 
 describe('filterSegmentsForPreview', () => {
+  it('removes previous-line html labels when a blank/br segment sits before the empty field', () => {
+    const schemas = {
+      concerns: { type: 'text', label: 'Concerns / Preocupaciones', name: 'concerns' },
+      goals: { type: 'text', label: 'Goals / Metas', name: 'goals' },
+    };
+    const segments = [
+      { type: 'text', html: '<b><u>Concerns / Preocupaciones:</u></b>' },
+      { type: 'text', content: '\n' },
+      { type: 'field', id: 'concerns', placeholder: 'Concerns / Preocupaciones' },
+      { type: 'text', content: '\n' },
+      { type: 'text', html: '<b><u>Goals / Metas:</u></b>' },
+      { type: 'text', content: '\n' },
+      { type: 'field', id: 'goals', placeholder: 'Goals / Metas' },
+    ];
+
+    assert.deepEqual(filterSegmentsForPreview(segments, {}, schemas), []);
+  });
+
+  it('deletes orphan blank lines left after empty fields are removed', () => {
+    const schemas = {
+      date: { type: 'date', label: 'Date', name: 'date' },
+      concerns: { type: 'text', label: 'Concerns / Preocupaciones', name: 'concerns' },
+    };
+    const segments = [
+      { type: 'text', content: 'Date: ' },
+      { type: 'field', id: 'date', placeholder: 'Date' },
+      { type: 'text', content: '\n\n' },
+      { type: 'text', html: '<b>Concerns / Preocupaciones:</b>' },
+      { type: 'text', content: '\n' },
+      { type: 'field', id: 'concerns', placeholder: 'Concerns / Preocupaciones' },
+      { type: 'text', content: '\n\n' },
+      { type: 'text', content: 'Please complete the activities.' },
+    ];
+
+    const filtered = filterSegmentsForPreview(
+      segments,
+      { date: '07/12/2026' },
+      schemas,
+    );
+    assert.deepEqual(
+      filtered.filter((seg: any) => seg.type === 'text').map((seg: any) => seg.content ?? seg.html),
+      ['Date: ', 'Please complete the activities.'],
+    );
+    assert.equal(
+      filtered.some((seg: any) => seg.type === 'text' && !String(seg.content ?? '').trim() && !seg.html),
+      false,
+    );
+  });
+
   it('preserves row separator newlines in text segments when fields are filled', () => {
     const filtered = filterSegmentsForPreview(
       mammologySegments,
@@ -112,7 +161,7 @@ describe('filterSegmentsForPreview', () => {
     );
   });
 
-  it('does not drop standalone newline segments between field and row label', () => {
+  it('drops standalone blank newline segments left between kept content', () => {
     const segments = [
       { type: 'field', id: 'statusLocalis' },
       { type: 'text', content: '\n' },
@@ -121,9 +170,17 @@ describe('filterSegmentsForPreview', () => {
     ];
 
     const filtered = filterSegmentsForPreview(segments, filledFieldValues, fieldSchemas);
-    assert.ok(
+    assert.equal(
       filtered.some((seg: any) => seg.type === 'text' && seg.content === '\n'),
-      'standalone newline segment should be preserved',
+      false,
+      'orphan blank newline segments should be removed',
+    );
+    assert.ok(
+      filtered.some(
+        (seg: any) =>
+          seg.type === 'text' &&
+          String(seg.content ?? '').includes('Вогнещевої патології пальпаторно'),
+      ),
     );
   });
 

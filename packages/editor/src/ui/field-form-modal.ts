@@ -1,5 +1,6 @@
 import { wireModalEscape } from './wire-modal-escape.js';
 import { FIELD_PICKER_POSITION_COOKIE, wireModalMove } from './wire-modal-move.js';
+import { wireModalResize } from './wire-modal-resize.js';
 import {
   FIELD_MODAL_FOOTER_HINT_HTML,
   FIELD_MODAL_OVERLAY_CLASS,
@@ -7,6 +8,9 @@ import {
   wireFieldModalFocus,
   wireModalConfirmShortcut,
 } from './wire-modal-palette.js';
+
+/** Shared size cookie for text / integer / date field form dialogs. */
+export const FIELD_FORM_SIZE_COOKIE = 'field-form';
 
 export type FieldFormModalElements = {
   overlay: HTMLElement;
@@ -42,7 +46,8 @@ export type FieldFormModal<TOpen extends FieldFormModalOpenBase = FieldFormModal
 
 /**
  * Shared fill-mode field dialog (text, integer, date, and plugin form pickers).
- * Position, drag, Esc, and Ctrl+Enter stay on one path.
+ * Position, drag, corner resize, Esc, and Ctrl+Enter stay on one path
+ * (same resize handle as Choice/List pickers).
  */
 export function createFieldFormModal<TOpen extends FieldFormModalOpenBase = FieldFormModalOpenBase>(
   options: CreateFieldFormModalOptions<TOpen>,
@@ -90,6 +95,7 @@ export function createFieldFormModal<TOpen extends FieldFormModalOpenBase = Fiel
   const btnClose = overlay.querySelector('[data-action="close"]') as HTMLButtonElement;
 
   wireModalMove(modal, { cookieKey: FIELD_PICKER_POSITION_COOKIE });
+  wireModalResize(modal, { cookieKey: FIELD_FORM_SIZE_COOKIE });
 
   const els: FieldFormModalElements = { overlay, modal, body, header };
 

@@ -1,0 +1,2482 @@
+{
+  "kind": "template",
+  "version": 2,
+  "time": 1796718881202,
+  "fieldSchemas": {
+    "main_child_name": {
+      "type": "text",
+      "id": "adls_tables_child_s_name",
+      "name": "Child name",
+      "label": "Child’s name",
+      "required": false,
+      "defaultText": ""
+    },
+    "main_child_date": {
+      "type": "date",
+      "id": "adls_tables_date",
+      "name": "Child Date",
+      "label": "Date",
+      "required": false,
+      "dateFormat": "dd/mm/yyyy",
+      "customDateFormat": "",
+      "defaultMode": "today",
+      "defaultDate": "",
+      "readonly": true
+    },
+    "main_person_info": {
+      "type": "text",
+      "id": "adls_tables_person_providing_info",
+      "name": "Person info",
+      "label": "Person providing info",
+      "required": false,
+      "defaultText": ""
+    },
+    "main_allergies": {
+      "type": "text",
+      "id": "adls_tables_allergies_alergias",
+      "name": "Allergies",
+      "label": "Allergies / alergias",
+      "required": false,
+      "defaultText": ""
+    },
+    "main_current_medications": {
+      "type": "text",
+      "id": "adls_tables_current_medications_medicamentos",
+      "name": "Current Medications",
+      "label": "Current Medications / medicamentos",
+      "required": false,
+      "defaultText": ""
+    },
+    "main_therapies_past": {
+      "type": "text",
+      "label": "Therapies in the past",
+      "name": "Therapies _past",
+      "required": false,
+      "defaultText": ""
+    },
+    "main_therapies_current": {
+      "type": "text",
+      "label": "Current therapies",
+      "name": "Therapies_current",
+      "required": false,
+      "defaultText": ""
+    },
+    "main_school": {
+      "type": "text",
+      "id": "adls_tables_school_and_current_grade",
+      "name": "School",
+      "label": "School and current grade",
+      "required": false,
+      "defaultText": ""
+    },
+    "main_concerns": {
+      "type": "text",
+      "id": "adls_tables_concerns_preocupaciones",
+      "name": "Concerns",
+      "label": "Concerns / Preocupaciones",
+      "required": false,
+      "defaultText": ""
+    },
+    "main_goals": {
+      "type": "text",
+      "id": "adls_tables_goals_metas",
+      "name": "Goals",
+      "label": "Goals / Metas",
+      "required": false,
+      "defaultText": ""
+    },
+    "main_undressing": {
+      "type": "table",
+      "id": "adls_tables_undressing_quitarse_la_ropa",
+      "name": "Undressing",
+      "label": "Undressing / Quitarse la ropa",
+      "columns": [
+        {
+          "key": "name",
+          "label": "Undressing / Quitarse la ropa",
+          "name": "Name",
+          "width": "50.3%"
+        },
+        {
+          "key": "level",
+          "label": "Level of Assistance / Nivel de asistencia",
+          "name": "Level",
+          "width": "49.7%"
+        }
+      ],
+      "rows": [
+        {
+          "key": "row1",
+          "label": "Shoes off / quitarse los zapatos"
+        },
+        {
+          "key": "row2",
+          "label": "Socks off / quitarse los calcetines"
+        },
+        {
+          "key": "row3",
+          "label": "Shift off (pull over) / quitarse un pulover"
+        },
+        {
+          "key": "row4",
+          "label": "Shirt off (front opening after unbuttoning) / quitarse una camisa"
+        },
+        {
+          "key": "row5",
+          "label": "Pants off / quitarse los pantalones"
+        },
+        {
+          "key": "row6",
+          "label": "Coat off / quitarse la chaqueta"
+        }
+      ],
+      "cellType": "choice",
+      "cellItems": [
+        {
+          "id": "ind",
+          "label": "Ind",
+          "value": "Ind"
+        },
+        {
+          "id": "min_a",
+          "label": "Min A",
+          "value": "Min A"
+        },
+        {
+          "id": "mod_a",
+          "label": "Mod A",
+          "value": "Mod A"
+        },
+        {
+          "id": "max_a",
+          "label": "Max A",
+          "value": "Max A"
+        },
+        {
+          "id": "dep",
+          "label": "Dep.",
+          "value": "Dep."
+        }
+      ],
+      "required": false
+    },
+    "main_undressing_row1_name": {
+      "type": "text",
+      "id": "adls_tables_undressing_quitarse_la_ropa_shoes_off_quitarse_los_zapatos_activity",
+      "name": "Name",
+      "label": "Undressing / Quitarse la ropa",
+      "defaultText": "Shoes off / quitarse los zapatos",
+      "required": false,
+      "readonly": true,
+      "displayStyle": {
+        "fontWeight": "normal"
+      }
+    },
+    "main_undressing_row1_level": {
+      "type": "choice",
+      "id": "adls_tables_undressing_quitarse_la_ropa_shoes_off_quitarse_los_zapatos_level_of_assistance",
+      "name": "Level",
+      "label": "Level of Assistance / Nivel de asistencia",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "assistance_level"
+    },
+    "main_undressing_row2_name": {
+      "type": "text",
+      "id": "adls_tables_undressing_quitarse_la_ropa_socks_off_quitarse_los_calcetines_activity",
+      "name": "Name",
+      "label": "Undressing / Quitarse la ropa",
+      "defaultText": "Socks off / quitarse los calcetines",
+      "required": false,
+      "readonly": true,
+      "displayStyle": {
+        "fontWeight": "normal"
+      }
+    },
+    "main_undressing_row2_level": {
+      "type": "choice",
+      "id": "adls_tables_undressing_quitarse_la_ropa_socks_off_quitarse_los_calcetines_level_of_assistance",
+      "name": "Level",
+      "label": "Level of Assistance / Nivel de asistencia",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "assistance_level"
+    },
+    "main_undressing_row3_name": {
+      "type": "text",
+      "id": "adls_tables_undressing_quitarse_la_ropa_shift_off_pull_over_quitarse_un_pulover_activity",
+      "name": "Name",
+      "label": "Undressing / Quitarse la ropa",
+      "defaultText": "Shift off (pull over) / quitarse un pulover",
+      "required": false,
+      "readonly": true,
+      "displayStyle": {
+        "fontWeight": "normal"
+      }
+    },
+    "main_undressing_row3_level": {
+      "type": "choice",
+      "id": "adls_tables_undressing_quitarse_la_ropa_shift_off_pull_over_quitarse_un_pulover_level_of_assistance",
+      "name": "Level",
+      "label": "Level of Assistance / Nivel de asistencia",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "assistance_level"
+    },
+    "main_undressing_row4_name": {
+      "type": "text",
+      "id": "adls_tables_undressing_quitarse_la_ropa_shirt_off_front_opening_after_unbuttoning_quitarse_una_camisa_activity",
+      "name": "Name",
+      "label": "Undressing / Quitarse la ropa",
+      "defaultText": "Shirt off (front opening after unbuttoning) / quitarse una camisa",
+      "required": false,
+      "readonly": true,
+      "displayStyle": {
+        "fontWeight": "normal"
+      }
+    },
+    "main_undressing_row4_level": {
+      "type": "choice",
+      "id": "adls_tables_undressing_quitarse_la_ropa_shirt_off_front_opening_after_unbuttoning_quitarse_una_camisa_level_of_assistance",
+      "name": "Level",
+      "label": "Level of Assistance / Nivel de asistencia",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "assistance_level"
+    },
+    "main_undressing_row5_name": {
+      "type": "text",
+      "id": "adls_tables_undressing_quitarse_la_ropa_pants_off_quitarse_los_pantalones_activity",
+      "name": "Name",
+      "label": "Undressing / Quitarse la ropa",
+      "defaultText": "Pants off / quitarse los pantalones",
+      "required": false,
+      "readonly": true,
+      "displayStyle": {
+        "fontWeight": "normal"
+      }
+    },
+    "main_undressing_row5_level": {
+      "type": "choice",
+      "id": "adls_tables_undressing_quitarse_la_ropa_pants_off_quitarse_los_pantalones_level_of_assistance",
+      "name": "Level",
+      "label": "Level of Assistance / Nivel de asistencia",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "assistance_level"
+    },
+    "main_undressing_row6_name": {
+      "type": "text",
+      "id": "adls_tables_undressing_quitarse_la_ropa_coat_off_quitarse_la_chaqueta_activity",
+      "name": "Name",
+      "label": "Undressing / Quitarse la ropa",
+      "defaultText": "Coat off / quitarse la chaqueta",
+      "required": false,
+      "readonly": true,
+      "displayStyle": {
+        "fontWeight": "normal"
+      }
+    },
+    "main_undressing_row6_level": {
+      "type": "choice",
+      "id": "adls_tables_undressing_quitarse_la_ropa_coat_off_quitarse_la_chaqueta_level_of_assistance",
+      "name": "Level",
+      "label": "Level of Assistance / Nivel de asistencia",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "assistance_level"
+    },
+    "main_dressing": {
+      "type": "table",
+      "id": "adls_tables_dressing_vestirse",
+      "name": "Dressing",
+      "label": "Dressing / Vestirse",
+      "columns": [
+        {
+          "key": "name",
+          "label": "Dressing / Vestirse",
+          "name": "Name",
+          "width": "50.2%"
+        },
+        {
+          "key": "level",
+          "label": "Level of Assistance / Nivel de asistencia",
+          "name": "Level",
+          "width": "49.8%"
+        }
+      ],
+      "rows": [
+        {
+          "key": "row1",
+          "label": "Shoes on / ponerse los zapatos"
+        },
+        {
+          "key": "row2",
+          "label": "Socks on / ponerse los calcetines"
+        },
+        {
+          "key": "row3",
+          "label": "Shirt on (pull over) / ponerse el pulover"
+        },
+        {
+          "key": "row4",
+          "label": "Shirt on (front opening – no buttons included) / ponerse la camisa"
+        },
+        {
+          "key": "row5",
+          "label": "Pants on / ponerse los pantalones"
+        },
+        {
+          "key": "row6",
+          "label": "Coat on / ponerse la chaqueta"
+        },
+        {
+          "key": "row7",
+          "label": "Ties shoes / amarrar los zapatos"
+        }
+      ],
+      "cellType": "choice",
+      "cellItems": [
+        {
+          "id": "ind",
+          "label": "Ind",
+          "value": "Ind"
+        },
+        {
+          "id": "min_a",
+          "label": "Min A",
+          "value": "Min A"
+        },
+        {
+          "id": "mod_a",
+          "label": "Mod A",
+          "value": "Mod A"
+        },
+        {
+          "id": "max_a",
+          "label": "Max A",
+          "value": "Max A"
+        },
+        {
+          "id": "dep",
+          "label": "Dep.",
+          "value": "Dep."
+        }
+      ],
+      "required": false
+    },
+    "main_dressing_row1_name": {
+      "type": "text",
+      "id": "adls_tables_dressing_vestirse_shoes_on_ponerse_los_zapatos_activity",
+      "name": "Name",
+      "label": "Dressing / Vestirse",
+      "defaultText": "Shoes on / ponerse los zapatos",
+      "required": false,
+      "readonly": true,
+      "displayStyle": {
+        "fontWeight": "normal"
+      }
+    },
+    "main_dressing_row1_level": {
+      "type": "choice",
+      "id": "adls_tables_dressing_vestirse_shoes_on_ponerse_los_zapatos_level_of_assistance",
+      "name": "Level",
+      "label": "Level of Assistance / Nivel de asistencia",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "assistance_level"
+    },
+    "main_dressing_row2_name": {
+      "type": "text",
+      "id": "adls_tables_dressing_vestirse_socks_on_ponerse_los_calcetines_activity",
+      "name": "Name",
+      "label": "Dressing / Vestirse",
+      "defaultText": "Socks on / ponerse los calcetines",
+      "required": false,
+      "readonly": true,
+      "displayStyle": {
+        "fontWeight": "normal"
+      }
+    },
+    "main_dressing_row2_level": {
+      "type": "choice",
+      "id": "adls_tables_dressing_vestirse_socks_on_ponerse_los_calcetines_level_of_assistance",
+      "name": "Level",
+      "label": "Level of Assistance / Nivel de asistencia",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "assistance_level"
+    },
+    "main_dressing_row3_name": {
+      "type": "text",
+      "id": "adls_tables_dressing_vestirse_shirt_on_pull_over_ponerse_el_pulover_activity",
+      "name": "Name",
+      "label": "Dressing / Vestirse",
+      "defaultText": "Shirt on (pull over) / ponerse el pulover",
+      "required": false,
+      "readonly": true,
+      "displayStyle": {
+        "fontWeight": "normal"
+      }
+    },
+    "main_dressing_row3_level": {
+      "type": "choice",
+      "id": "adls_tables_dressing_vestirse_shirt_on_pull_over_ponerse_el_pulover_level_of_assistance",
+      "name": "Level",
+      "label": "Level of Assistance / Nivel de asistencia",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "assistance_level"
+    },
+    "main_dressing_row4_name": {
+      "type": "text",
+      "id": "adls_tables_dressing_vestirse_shirt_on_front_opening_no_buttons_included_ponerse_la_camisa_activity",
+      "name": "Name",
+      "label": "Dressing / Vestirse",
+      "defaultText": "Shirt on (front opening – no buttons included) / ponerse la camisa",
+      "required": false,
+      "readonly": true,
+      "displayStyle": {
+        "fontWeight": "normal"
+      }
+    },
+    "main_dressing_row4_level": {
+      "type": "choice",
+      "id": "adls_tables_dressing_vestirse_shirt_on_front_opening_no_buttons_included_ponerse_la_camisa_level_of_assistance",
+      "name": "Level",
+      "label": "Level of Assistance / Nivel de asistencia",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "assistance_level"
+    },
+    "main_dressing_row5_name": {
+      "type": "text",
+      "id": "adls_tables_dressing_vestirse_pants_on_ponerse_los_pantalones_activity",
+      "name": "Name",
+      "label": "Dressing / Vestirse",
+      "defaultText": "Pants on / ponerse los pantalones",
+      "required": false,
+      "readonly": true,
+      "displayStyle": {
+        "fontWeight": "normal"
+      }
+    },
+    "main_dressing_row5_level": {
+      "type": "choice",
+      "id": "adls_tables_dressing_vestirse_pants_on_ponerse_los_pantalones_level_of_assistance",
+      "name": "Level",
+      "label": "Level of Assistance / Nivel de asistencia",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "assistance_level"
+    },
+    "main_dressing_row6_name": {
+      "type": "text",
+      "id": "adls_tables_dressing_vestirse_coat_on_ponerse_la_chaqueta_activity",
+      "name": "Name",
+      "label": "Dressing / Vestirse",
+      "defaultText": "Coat on / ponerse la chaqueta",
+      "required": false,
+      "readonly": true,
+      "displayStyle": {
+        "fontWeight": "normal"
+      }
+    },
+    "main_dressing_row6_level": {
+      "type": "choice",
+      "id": "adls_tables_dressing_vestirse_coat_on_ponerse_la_chaqueta_level_of_assistance",
+      "name": "Level",
+      "label": "Level of Assistance / Nivel de asistencia",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "assistance_level"
+    },
+    "main_dressing_row7_name": {
+      "type": "text",
+      "id": "adls_tables_dressing_vestirse_ties_shoes_amarrar_los_zapatos_activity",
+      "name": "Name",
+      "label": "Dressing / Vestirse",
+      "defaultText": "Ties shoes / amarrar los zapatos",
+      "required": false,
+      "readonly": true,
+      "displayStyle": {
+        "fontWeight": "normal"
+      }
+    },
+    "main_dressing_row7_level": {
+      "type": "choice",
+      "id": "adls_tables_dressing_vestirse_ties_shoes_amarrar_los_zapatos_level_of_assistance",
+      "name": "Level",
+      "label": "Level of Assistance / Nivel de asistencia",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "assistance_level"
+    },
+    "main_fasteners": {
+      "type": "table",
+      "id": "adls_tables_fasteners_abrochadores",
+      "name": "Fasteners",
+      "label": "Fasteners / Abrochadores",
+      "columns": [
+        {
+          "key": "name",
+          "label": "Fasteners / Abrochadores",
+          "name": "Name",
+          "width": "50%"
+        },
+        {
+          "key": "level",
+          "label": "Level of Assistance / Nivel de asistencia",
+          "name": "Level",
+          "width": "50%"
+        }
+      ],
+      "rows": [
+        {
+          "key": "row1",
+          "label": "Open buttons / abrir botones"
+        },
+        {
+          "key": "row2",
+          "label": "Close buttons / cerrar botones"
+        },
+        {
+          "key": "row3",
+          "label": "Open snaps / abrir broches"
+        },
+        {
+          "key": "row4",
+          "label": "Close snaps / cerrar broches"
+        },
+        {
+          "key": "row5",
+          "label": "Zip up/down / subir y bajar la cremallera"
+        },
+        {
+          "key": "row6",
+          "label": "Engage zipper / unir la cremallera"
+        }
+      ],
+      "cellType": "choice",
+      "cellItems": [
+        {
+          "id": "ind",
+          "label": "Ind",
+          "value": "Ind"
+        },
+        {
+          "id": "min_a",
+          "label": "Min A",
+          "value": "Min A"
+        },
+        {
+          "id": "mod_a",
+          "label": "Mod A",
+          "value": "Mod A"
+        },
+        {
+          "id": "max_a",
+          "label": "Max A",
+          "value": "Max A"
+        },
+        {
+          "id": "dep",
+          "label": "Dep.",
+          "value": "Dep."
+        }
+      ],
+      "required": false
+    },
+    "main_fasteners_row1_name": {
+      "type": "text",
+      "id": "adls_tables_fasteners_abrochadores_open_buttons_abrir_botones_activity",
+      "name": "Name",
+      "label": "Fasteners / Abrochadores",
+      "defaultText": "Open buttons / abrir botones",
+      "required": false,
+      "readonly": true,
+      "displayStyle": {
+        "fontWeight": "normal"
+      }
+    },
+    "main_fasteners_row1_level": {
+      "type": "choice",
+      "id": "adls_tables_fasteners_abrochadores_open_buttons_abrir_botones_level_of_assistance",
+      "name": "Level",
+      "label": "Level of Assistance / Nivel de asistencia",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "assistance_level"
+    },
+    "main_fasteners_row2_name": {
+      "type": "text",
+      "id": "adls_tables_fasteners_abrochadores_close_buttons_cerrar_botones_activity",
+      "name": "Name",
+      "label": "Fasteners / Abrochadores",
+      "defaultText": "Close buttons / cerrar botones",
+      "required": false,
+      "readonly": true,
+      "displayStyle": {
+        "fontWeight": "normal"
+      }
+    },
+    "main_fasteners_row2_level": {
+      "type": "choice",
+      "id": "adls_tables_fasteners_abrochadores_close_buttons_cerrar_botones_level_of_assistance",
+      "name": "Level",
+      "label": "Level of Assistance / Nivel de asistencia",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "assistance_level"
+    },
+    "main_fasteners_row3_name": {
+      "type": "text",
+      "id": "adls_tables_fasteners_abrochadores_open_snaps_abrir_broches_activity",
+      "name": "Name",
+      "label": "Fasteners / Abrochadores",
+      "defaultText": "Open snaps / abrir broches",
+      "required": false,
+      "readonly": true,
+      "displayStyle": {
+        "fontWeight": "normal"
+      }
+    },
+    "main_fasteners_row3_level": {
+      "type": "choice",
+      "id": "adls_tables_fasteners_abrochadores_open_snaps_abrir_broches_level_of_assistance",
+      "name": "Level",
+      "label": "Level of Assistance / Nivel de asistencia",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "assistance_level"
+    },
+    "main_fasteners_row4_name": {
+      "type": "text",
+      "id": "adls_tables_fasteners_abrochadores_close_snaps_cerrar_broches_activity",
+      "name": "Name",
+      "label": "Fasteners / Abrochadores",
+      "defaultText": "Close snaps / cerrar broches",
+      "required": false,
+      "readonly": true,
+      "displayStyle": {
+        "fontWeight": "normal"
+      }
+    },
+    "main_fasteners_row4_level": {
+      "type": "choice",
+      "id": "adls_tables_fasteners_abrochadores_close_snaps_cerrar_broches_level_of_assistance",
+      "name": "Level",
+      "label": "Level of Assistance / Nivel de asistencia",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "assistance_level"
+    },
+    "main_fasteners_row5_name": {
+      "type": "text",
+      "id": "adls_tables_fasteners_abrochadores_zip_up_down_subir_y_bajar_la_cremallera_activity",
+      "name": "Name",
+      "label": "Fasteners / Abrochadores",
+      "defaultText": "Zip up/down / subir y bajar la cremallera",
+      "required": false,
+      "readonly": true,
+      "displayStyle": {
+        "fontWeight": "normal"
+      }
+    },
+    "main_fasteners_row5_level": {
+      "type": "choice",
+      "id": "adls_tables_fasteners_abrochadores_zip_up_down_subir_y_bajar_la_cremallera_level_of_assistance",
+      "name": "Level",
+      "label": "Level of Assistance / Nivel de asistencia",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "assistance_level"
+    },
+    "main_fasteners_row6_name": {
+      "type": "text",
+      "id": "adls_tables_fasteners_abrochadores_engage_zipper_unir_la_cremallera_activity",
+      "name": "Name",
+      "label": "Fasteners / Abrochadores",
+      "defaultText": "Engage zipper / unir la cremallera",
+      "required": false,
+      "readonly": true,
+      "displayStyle": {
+        "fontWeight": "normal"
+      }
+    },
+    "main_fasteners_row6_level": {
+      "type": "choice",
+      "id": "adls_tables_fasteners_abrochadores_engage_zipper_unir_la_cremallera_level_of_assistance",
+      "name": "Level",
+      "label": "Level of Assistance / Nivel de asistencia",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "assistance_level"
+    },
+    "main_toileting": {
+      "type": "table",
+      "id": "adls_tables_toileting_ir_al_ba_o",
+      "name": "Toileting",
+      "label": "Toileting / Ir al baño",
+      "columns": [
+        {
+          "key": "name",
+          "label": "Toileting / Ir al baño",
+          "name": "Name",
+          "width": "57.1%"
+        },
+        {
+          "key": "level",
+          "label": "Level of Assistance / Nivel de asistencia",
+          "name": "Level",
+          "width": "42.9%"
+        }
+      ],
+      "rows": [
+        {
+          "key": "row1",
+          "label": "Initiates toileting / va al inhodoro"
+        },
+        {
+          "key": "row2",
+          "label": "Manages clothing / se pone/quita ropa"
+        },
+        {
+          "key": "row3",
+          "label": "Wipes self / se limpia solo/a"
+        },
+        {
+          "key": "row4",
+          "label": "Hand washing / lavarse las manos"
+        },
+        {
+          "key": "row5",
+          "label": "Sequencing task. / seguir secuencia"
+        },
+        {
+          "key": "row6",
+          "label": "Bathroom mobility. / mobilidad en el baño"
+        },
+        {
+          "key": "row7",
+          "label": "Hygiene"
+        },
+        {
+          "key": "row8",
+          "label": "Tooth brushing / cepilla los dientes"
+        },
+        {
+          "key": "row9",
+          "label": "Bathing / bañarse"
+        },
+        {
+          "key": "row10",
+          "label": "Washing-brush hair / lavarse-peinarse el pelo"
+        },
+        {
+          "key": "row11",
+          "label": "Apply deodorant / ponerse desodorante"
+        }
+      ],
+      "cellType": "choice",
+      "cellItems": [
+        {
+          "id": "ind",
+          "label": "Ind",
+          "value": "Ind"
+        },
+        {
+          "id": "min_a",
+          "label": "Min A",
+          "value": "Min A"
+        },
+        {
+          "id": "mod_a",
+          "label": "Mod A",
+          "value": "Mod A"
+        },
+        {
+          "id": "max_a",
+          "label": "Max A",
+          "value": "Max A"
+        },
+        {
+          "id": "dep",
+          "label": "Dep.",
+          "value": "Dep."
+        }
+      ],
+      "required": false
+    },
+    "main_toileting_row1_name": {
+      "type": "text",
+      "id": "adls_tables_toileting_ir_al_ba_o_initiates_toileting_va_al_inhodoro_activity",
+      "name": "Name",
+      "label": "Toileting / Ir al baño",
+      "defaultText": "Initiates toileting / va al inhodoro",
+      "required": false,
+      "readonly": true,
+      "displayStyle": {
+        "fontWeight": "normal"
+      }
+    },
+    "main_toileting_row1_level": {
+      "type": "choice",
+      "id": "adls_tables_toileting_ir_al_ba_o_initiates_toileting_va_al_inhodoro_level_of_assistance",
+      "name": "Level",
+      "label": "Level of Assistance / Nivel de asistencia",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "assistance_level"
+    },
+    "main_toileting_row2_name": {
+      "type": "text",
+      "id": "adls_tables_toileting_ir_al_ba_o_manages_clothing_se_pone_quita_ropa_activity",
+      "name": "Name",
+      "label": "Toileting / Ir al baño",
+      "defaultText": "Manages clothing / se pone/quita ropa",
+      "required": false,
+      "readonly": true,
+      "displayStyle": {
+        "fontWeight": "normal"
+      }
+    },
+    "main_toileting_row2_level": {
+      "type": "choice",
+      "id": "adls_tables_toileting_ir_al_ba_o_manages_clothing_se_pone_quita_ropa_level_of_assistance",
+      "name": "Level",
+      "label": "Level of Assistance / Nivel de asistencia",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "assistance_level"
+    },
+    "main_toileting_row3_name": {
+      "type": "text",
+      "id": "adls_tables_toileting_ir_al_ba_o_wipes_self_se_limpia_solo_a_activity",
+      "name": "Name",
+      "label": "Toileting / Ir al baño",
+      "defaultText": "Wipes self / se limpia solo/a",
+      "required": false,
+      "displayStyle": {
+        "fontWeight": "normal"
+      }
+    },
+    "main_toileting_row3_level": {
+      "type": "choice",
+      "id": "adls_tables_toileting_ir_al_ba_o_wipes_self_se_limpia_solo_a_level_of_assistance",
+      "name": "Level",
+      "label": "Level of Assistance / Nivel de asistencia",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "assistance_level"
+    },
+    "main_toileting_row4_name": {
+      "type": "text",
+      "id": "adls_tables_toileting_ir_al_ba_o_hand_washing_lavarse_las_manos_activity",
+      "name": "Name",
+      "label": "Toileting / Ir al baño",
+      "defaultText": "Hand washing / lavarse las manos",
+      "required": false,
+      "displayStyle": {
+        "fontWeight": "normal"
+      }
+    },
+    "main_toileting_row4_level": {
+      "type": "choice",
+      "id": "adls_tables_toileting_ir_al_ba_o_hand_washing_lavarse_las_manos_level_of_assistance",
+      "name": "Level",
+      "label": "Level of Assistance / Nivel de asistencia",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "assistance_level"
+    },
+    "main_toileting_row5_name": {
+      "type": "text",
+      "id": "adls_tables_toileting_ir_al_ba_o_sequencing_task_seguir_secuencia_activity",
+      "name": "Name",
+      "label": "Toileting / Ir al baño",
+      "defaultText": "Sequencing task. / seguir secuencia",
+      "required": false,
+      "displayStyle": {
+        "fontWeight": "normal"
+      }
+    },
+    "main_toileting_row5_level": {
+      "type": "choice",
+      "id": "adls_tables_toileting_ir_al_ba_o_sequencing_task_seguir_secuencia_level_of_assistance",
+      "name": "Level",
+      "label": "Level of Assistance / Nivel de asistencia",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "assistance_level"
+    },
+    "main_toileting_row6_name": {
+      "type": "text",
+      "id": "adls_tables_toileting_ir_al_ba_o_bathroom_mobility_mobilidad_en_el_ba_o_activity",
+      "name": "Name",
+      "label": "Toileting / Ir al baño",
+      "defaultText": "Bathroom mobility. / mobilidad en el baño",
+      "required": false,
+      "displayStyle": {
+        "fontWeight": "normal"
+      }
+    },
+    "main_toileting_row6_level": {
+      "type": "choice",
+      "id": "adls_tables_toileting_ir_al_ba_o_bathroom_mobility_mobilidad_en_el_ba_o_level_of_assistance",
+      "name": "Level",
+      "label": "Level of Assistance / Nivel de asistencia",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "assistance_level"
+    },
+    "main_toileting_row7_name": {
+      "type": "text",
+      "id": "adls_tables_toileting_ir_al_ba_o_hygiene_activity",
+      "name": "Name",
+      "label": "Toileting / Ir al baño",
+      "defaultText": "Hygiene",
+      "required": false,
+      "displayStyle": {
+        "fontWeight": "normal"
+      }
+    },
+    "main_toileting_row7_level": {
+      "type": "choice",
+      "id": "adls_tables_toileting_ir_al_ba_o_hygiene_level_of_assistance",
+      "name": "Level",
+      "label": "Level of Assistance / Nivel de asistencia",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "assistance_level"
+    },
+    "main_toileting_row8_name": {
+      "type": "text",
+      "id": "adls_tables_toileting_ir_al_ba_o_tooth_brushing_cepilla_los_dientes_activity",
+      "name": "Name",
+      "label": "Toileting / Ir al baño",
+      "defaultText": "Tooth brushing / cepilla los dientes",
+      "required": false,
+      "displayStyle": {
+        "fontWeight": "normal"
+      }
+    },
+    "main_toileting_row8_level": {
+      "type": "choice",
+      "id": "adls_tables_toileting_ir_al_ba_o_tooth_brushing_cepilla_los_dientes_level_of_assistance",
+      "name": "Level",
+      "label": "Level of Assistance / Nivel de asistencia",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "assistance_level"
+    },
+    "main_toileting_row9_name": {
+      "type": "text",
+      "id": "adls_tables_toileting_ir_al_ba_o_bathing_ba_arse_activity",
+      "name": "Name",
+      "label": "Toileting / Ir al baño",
+      "defaultText": "Bathing / bañarse",
+      "required": false,
+      "displayStyle": {
+        "fontWeight": "normal"
+      }
+    },
+    "main_toileting_row9_level": {
+      "type": "choice",
+      "id": "adls_tables_toileting_ir_al_ba_o_bathing_ba_arse_level_of_assistance",
+      "name": "Level",
+      "label": "Level of Assistance / Nivel de asistencia",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "assistance_level"
+    },
+    "main_toileting_row10_name": {
+      "type": "text",
+      "id": "adls_tables_toileting_ir_al_ba_o_washing_brush_hair_lavarse_peinarse_el_pelo_activity",
+      "name": "Name",
+      "label": "Toileting / Ir al baño",
+      "defaultText": "Washing-brush hair / lavarse-peinarse el pelo",
+      "required": false,
+      "displayStyle": {
+        "fontWeight": "normal"
+      }
+    },
+    "main_toileting_row10_level": {
+      "type": "choice",
+      "id": "adls_tables_toileting_ir_al_ba_o_washing_brush_hair_lavarse_peinarse_el_pelo_level_of_assistance",
+      "name": "Level",
+      "label": "Level of Assistance / Nivel de asistencia",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "assistance_level"
+    },
+    "main_toileting_row11_name": {
+      "type": "text",
+      "id": "adls_tables_toileting_ir_al_ba_o_apply_deodorant_ponerse_desodorante_activity",
+      "name": "Name",
+      "label": "Toileting / Ir al baño",
+      "defaultText": "Apply deodorant / ponerse desodorante",
+      "required": false,
+      "displayStyle": {
+        "fontWeight": "normal"
+      }
+    },
+    "main_toileting_row11_level": {
+      "type": "choice",
+      "id": "adls_tables_toileting_ir_al_ba_o_apply_deodorant_ponerse_desodorante_level_of_assistance",
+      "name": "Level",
+      "label": "Level of Assistance / Nivel de asistencia",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "assistance_level"
+    },
+    "emotional_history_emotional": {
+      "type": "table",
+      "id": "emotional_history_rating",
+      "name": "Emotional",
+      "label": "Emotional",
+      "columns": [
+        {
+          "key": "name",
+          "label": "Activity",
+          "name": "Name",
+          "width": "57.2%"
+        },
+        {
+          "key": "rating",
+          "label": "Rating",
+          "name": "Rating",
+          "width": "42.8%"
+        }
+      ],
+      "rows": [
+        {
+          "key": "row1",
+          "label": "Cooperation / cooperación"
+        },
+        {
+          "key": "row2",
+          "label": "Motivation / motivación"
+        },
+        {
+          "key": "row3",
+          "label": "Frustration level / nivel de frustracion"
+        },
+        {
+          "key": "row4",
+          "label": "Impulsivity / impulsividad"
+        },
+        {
+          "key": "row5",
+          "label": "Response to limit setting / reacción a limite impuesto"
+        },
+        {
+          "key": "row6",
+          "label": "Safety awareness / conciencia de seguridad"
+        },
+        {
+          "key": "row7",
+          "label": "Coping skills / habilidad de responder/reaccionar a un enfrentamiento"
+        },
+        {
+          "key": "row8",
+          "label": "Tolerance for change in routine or plans / tolerancia a cambio de rutina"
+        },
+        {
+          "key": "row9",
+          "label": "Self-esteem / auto-estima"
+        },
+        {
+          "key": "row10",
+          "label": "Separates from parent or familiar adult / separación del padre o familiar"
+        }
+      ],
+      "cellType": "choice",
+      "cellItems": [
+        {
+          "id": "good_buena",
+          "label": "Good/Buena",
+          "value": "Good/Buena"
+        },
+        {
+          "id": "fair_regular",
+          "label": "Fair/Regular",
+          "value": "Fair/Regular"
+        },
+        {
+          "id": "poor_mala",
+          "label": "Poor/Mala",
+          "value": "Poor/Mala"
+        }
+      ],
+      "required": false
+    },
+    "emotional_history_emotional_row1_name": {
+      "type": "text",
+      "id": "emotional_history_rating_cooperation_cooperaci_n_activity",
+      "name": "Name",
+      "label": "Activity",
+      "defaultText": "Cooperation / cooperación",
+      "required": false,
+      "displayStyle": {
+        "fontWeight": "bold"
+      },
+      "readonly": true
+    },
+    "emotional_history_emotional_row1_rating": {
+      "type": "choice",
+      "id": "emotional_history_rating_cooperation_cooperaci_n_rating",
+      "name": "Rating",
+      "label": "Rating",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "emotional_rating"
+    },
+    "emotional_history_emotional_row2_name": {
+      "type": "text",
+      "id": "emotional_history_rating_motivation_motivaci_n_activity",
+      "name": "Name",
+      "label": "Activity",
+      "defaultText": "Motivation / motivación",
+      "required": false,
+      "displayStyle": {
+        "fontWeight": "bold"
+      },
+      "readonly": true
+    },
+    "emotional_history_emotional_row2_rating": {
+      "type": "choice",
+      "id": "emotional_history_rating_motivation_motivaci_n_rating",
+      "name": "Rating",
+      "label": "Rating",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "emotional_rating"
+    },
+    "emotional_history_emotional_row3_name": {
+      "type": "text",
+      "id": "emotional_history_rating_frustration_level_nivel_de_frustracion_activity",
+      "name": "Name",
+      "label": "Activity",
+      "defaultText": "Frustration level / nivel de frustracion",
+      "required": false,
+      "displayStyle": {
+        "fontWeight": "bold"
+      },
+      "readonly": true
+    },
+    "emotional_history_emotional_row3_rating": {
+      "type": "choice",
+      "id": "emotional_history_rating_frustration_level_nivel_de_frustracion_rating",
+      "name": "Rating",
+      "label": "Rating",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "emotional_rating"
+    },
+    "emotional_history_emotional_row4_name": {
+      "type": "text",
+      "id": "emotional_history_rating_impulsivity_impulsividad_activity",
+      "name": "Name",
+      "label": "Activity",
+      "defaultText": "Impulsivity / impulsividad",
+      "required": false,
+      "displayStyle": {
+        "fontWeight": "bold"
+      },
+      "readonly": true
+    },
+    "emotional_history_emotional_row4_rating": {
+      "type": "choice",
+      "id": "emotional_history_rating_impulsivity_impulsividad_rating",
+      "name": "Rating",
+      "label": "Rating",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "emotional_rating"
+    },
+    "emotional_history_emotional_row5_name": {
+      "type": "text",
+      "id": "emotional_history_rating_response_to_limit_setting_reacci_n_a_limite_impuesto_activity",
+      "name": "Name",
+      "label": "Activity",
+      "defaultText": "Response to limit setting / reacción a limite impuesto",
+      "required": false,
+      "displayStyle": {
+        "fontWeight": "bold"
+      },
+      "readonly": true
+    },
+    "emotional_history_emotional_row5_rating": {
+      "type": "choice",
+      "id": "emotional_history_rating_response_to_limit_setting_reacci_n_a_limite_impuesto_rating",
+      "name": "Rating",
+      "label": "Rating",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "emotional_rating"
+    },
+    "emotional_history_emotional_row6_name": {
+      "type": "text",
+      "id": "emotional_history_rating_safety_awareness_conciencia_de_seguridad_activity",
+      "name": "Name",
+      "label": "Activity",
+      "defaultText": "Safety awareness / conciencia de seguridad",
+      "required": false,
+      "displayStyle": {
+        "fontWeight": "bold"
+      },
+      "readonly": true
+    },
+    "emotional_history_emotional_row6_rating": {
+      "type": "choice",
+      "id": "emotional_history_rating_safety_awareness_conciencia_de_seguridad_rating",
+      "name": "Rating",
+      "label": "Rating",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "emotional_rating"
+    },
+    "emotional_history_emotional_row7_name": {
+      "type": "text",
+      "id": "emotional_history_rating_coping_skills_habilidad_de_responder_reaccionar_a_un_enfrentamiento_activity",
+      "name": "Name",
+      "label": "Activity",
+      "defaultText": "Coping skills / habilidad de responder/reaccionar a un enfrentamiento",
+      "required": false,
+      "displayStyle": {
+        "fontWeight": "bold"
+      },
+      "readonly": true
+    },
+    "emotional_history_emotional_row7_rating": {
+      "type": "choice",
+      "id": "emotional_history_rating_coping_skills_habilidad_de_responder_reaccionar_a_un_enfrentamiento_rating",
+      "name": "Rating",
+      "label": "Rating",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "emotional_rating"
+    },
+    "emotional_history_emotional_row8_name": {
+      "type": "text",
+      "id": "emotional_history_rating_tolerance_for_change_in_routine_or_plans_tolerancia_a_cambio_de_rutina_activity",
+      "name": "Name",
+      "label": "Activity",
+      "defaultText": "Tolerance for change in routine or plans / tolerancia a cambio de rutina",
+      "required": false,
+      "displayStyle": {
+        "fontWeight": "bold"
+      },
+      "readonly": true
+    },
+    "emotional_history_emotional_row8_rating": {
+      "type": "choice",
+      "id": "emotional_history_rating_tolerance_for_change_in_routine_or_plans_tolerancia_a_cambio_de_rutina_rating",
+      "name": "Rating",
+      "label": "Rating",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "emotional_rating"
+    },
+    "emotional_history_emotional_row9_name": {
+      "type": "text",
+      "id": "emotional_history_rating_self_esteem_auto_estima_activity",
+      "name": "Name",
+      "label": "Activity",
+      "defaultText": "Self-esteem / auto-estima",
+      "required": false,
+      "displayStyle": {
+        "fontWeight": "bold"
+      },
+      "readonly": true
+    },
+    "emotional_history_emotional_row9_rating": {
+      "type": "choice",
+      "id": "emotional_history_rating_self_esteem_auto_estima_rating",
+      "name": "Rating",
+      "label": "Rating",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "emotional_rating"
+    },
+    "emotional_history_emotional_row10_name": {
+      "type": "text",
+      "id": "emotional_history_rating_separates_from_parent_or_familiar_adult_separaci_n_del_padre_o_familiar_activity",
+      "name": "Name",
+      "label": "Activity",
+      "defaultText": "Separates from parent or familiar adult / separación del padre o familiar",
+      "required": false,
+      "displayStyle": {
+        "fontWeight": "bold"
+      },
+      "readonly": true
+    },
+    "emotional_history_emotional_row10_rating": {
+      "type": "choice",
+      "id": "emotional_history_rating_separates_from_parent_or_familiar_adult_separaci_n_del_padre_o_familiar_rating",
+      "name": "Rating",
+      "label": "Rating",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "emotional_rating"
+    },
+    "emotional_history_selection": {
+      "type": "table",
+      "id": "emotional_history_selection",
+      "name": "Selection",
+      "label": "Selection",
+      "columns": [
+        {
+          "key": "activity",
+          "label": "Activity",
+          "name": "Activity",
+          "width": "55%"
+        },
+        {
+          "key": "selection",
+          "label": "Selection",
+          "name": "Selection",
+          "width": "45%"
+        }
+      ],
+      "rows": [
+        {
+          "key": "row1",
+          "label": "Frequency/frecuencia ="
+        }
+      ],
+      "cellType": "choice",
+      "cellItems": [
+        {
+          "id": "never_nunca",
+          "label": "never/nunca",
+          "value": "never/nunca"
+        },
+        {
+          "id": "seldom_raramente",
+          "label": "seldom/raramente",
+          "value": "seldom/raramente"
+        },
+        {
+          "id": "occasionally_ocacionalmente",
+          "label": "occasionally/ocacionalmente",
+          "value": "occasionally/ocacionalmente"
+        },
+        {
+          "id": "frequent_frequentemente",
+          "label": "frequent/frequentemente",
+          "value": "frequent/frequentemente"
+        }
+      ]
+    },
+    "emotional_history_selection_row1_activity": {
+      "type": "text",
+      "id": "emotional_history_selection_row1_activity",
+      "name": "Frequency/frecuencia =",
+      "label": "Frequency/frecuencia =",
+      "defaultText": "Frequency/frecuencia =",
+      "required": false
+    },
+    "emotional_history_selection_row1_selection": {
+      "type": "choice",
+      "id": "emotional_history_selection_row1_selection",
+      "name": "Selection",
+      "label": "Selection",
+      "required": false,
+      "displayStyle": {
+        "textAlign": "center"
+      },
+      "commonListId": "frequency"
+    },
+    "emotional_history_average_of_meltdowns_per_day_promedio_de_enfados_por_d_a": {
+      "type": "text",
+      "id": "emotional_history_average_of_meltdowns_per_day_promedio_de_enfados_por_d_a",
+      "name": "Average # of \"meltdowns\" per day / promedio de “enfados” por día",
+      "label": "Average # of \"meltdowns\" per day / promedio de “enfados” por día",
+      "required": false
+    },
+    "emotional_history_average_of_meltdowns_per_week_promedio_de_enfados_por_semana": {
+      "type": "text",
+      "id": "emotional_history_average_of_meltdowns_per_week_promedio_de_enfados_por_semana",
+      "name": "Average # of \"meltdowns\" per week / promedio de “enfados” por semana",
+      "label": "Average # of \"meltdowns\" per week / promedio de “enfados” por semana",
+      "required": false
+    },
+    "emotional_history_selection_2": {
+      "type": "table",
+      "id": "emotional_history_selection_3",
+      "name": "Selection",
+      "label": "Selection",
+      "columns": [
+        {
+          "key": "activity",
+          "label": "Activity",
+          "name": "Activity",
+          "width": "55%"
+        },
+        {
+          "key": "selection",
+          "label": "Selection",
+          "name": "Selection",
+          "width": "45%"
+        }
+      ],
+      "rows": [
+        {
+          "key": "row1",
+          "label": "verbally / verbal"
+        }
+      ],
+      "cellType": "list",
+      "cellItems": [
+        {
+          "id": "loud_alta_voz",
+          "label": "loud/alta voz",
+          "value": "loud/alta voz"
+        },
+        {
+          "id": "yell_vociferar",
+          "label": "yell/vociferar",
+          "value": "yell/vociferar"
+        },
+        {
+          "id": "scream_gritar",
+          "label": "scream/gritar",
+          "value": "scream/gritar"
+        },
+        {
+          "id": "cry_llorar",
+          "label": "cry /llorar",
+          "value": "cry /llorar"
+        },
+        {
+          "id": "say_hurtful_things_dice_frases_hirientes",
+          "label": "say hurtful things/dice frases hirientes",
+          "value": "say hurtful things/dice frases hirientes"
+        }
+      ]
+    },
+    "emotional_history_selection_2_row1_activity": {
+      "type": "list",
+      "label": "Activity",
+      "name": "Activity",
+      "multi": true,
+      "required": false,
+      "commonListId": "verbal_outbursts"
+    },
+    "emotional_history_selection_2_row1_selection": {
+      "type": "list",
+      "label": "Selection",
+      "name": "Selection",
+      "multi": true,
+      "required": false,
+      "commonListId": "verbal_outbursts"
+    },
+    "emotional_history_selection_3": {
+      "type": "table",
+      "id": "emotional_history_selection_4",
+      "name": "Selection",
+      "label": "Selection",
+      "columns": [
+        {
+          "key": "activity",
+          "label": "Activity",
+          "name": "Activity",
+          "width": "55%"
+        },
+        {
+          "key": "selection",
+          "label": "Selection",
+          "name": "Selection",
+          "width": "45%"
+        }
+      ],
+      "rows": [
+        {
+          "key": "row1",
+          "label": "physically / fisicamente"
+        }
+      ],
+      "cellType": "list",
+      "cellItems": [
+        {
+          "id": "hit_golpea",
+          "label": "hit/golpea",
+          "value": "hit/golpea"
+        },
+        {
+          "id": "kick_patea",
+          "label": "kick/patea",
+          "value": "kick/patea"
+        },
+        {
+          "id": "bite_muerde",
+          "label": "bite/muerde",
+          "value": "bite/muerde"
+        },
+        {
+          "id": "spit_escupe_pinch_pellisca",
+          "label": "spit/escupe – pinch/pellisca",
+          "value": "spit/escupe – pinch/pellisca"
+        },
+        {
+          "id": "slam_doors_tira_las_puertas",
+          "label": "slam doors/tira las puertas",
+          "value": "slam doors/tira las puertas"
+        },
+        {
+          "id": "throw_objects_lanza_los_objetos",
+          "label": "throw objects/lanza los objetos",
+          "value": "throw objects/lanza los objetos"
+        },
+        {
+          "id": "tear_papers_rompe_papeles",
+          "label": "tear papers/rompe papeles",
+          "value": "tear papers/rompe papeles"
+        },
+        {
+          "id": "damage_property_destruye_propiedad",
+          "label": "damage property/destruye propiedad",
+          "value": "damage property/destruye propiedad"
+        }
+      ]
+    },
+    "emotional_history_selection_3_row1_activity": {
+      "type": "list",
+      "label": "Activity",
+      "name": "Activity",
+      "multi": true,
+      "required": false,
+      "commonListId": "physical_aggression"
+    },
+    "emotional_history_selection_3_row1_selection": {
+      "type": "list",
+      "label": "Selection",
+      "name": "Selection",
+      "multi": true,
+      "required": false,
+      "commonListId": "physical_aggression"
+    }
+  },
+  "blocks": [
+    {
+      "id": "fytG7Laxd3",
+      "type": "documentSection",
+      "data": {
+        "name": "Main",
+        "label": "Main",
+        "collapsed": false,
+        "repeatable": false,
+        "hideTitleInPreview": true,
+        "borderTop": false,
+        "borderBottom": false,
+        "eachRowOnNewPage": false,
+        "keepOnOnePage": false,
+        "visibility": null,
+        "segments": [
+          {
+            "type": "columns",
+            "id": "columns_1796663491400_1",
+            "widths": [
+              "72.5%",
+              "27.5%"
+            ],
+            "columns": [
+              [
+                {
+                  "type": "text",
+                  "content": "Child’s name: "
+                },
+                {
+                  "type": "field",
+                  "id": "main_child_name",
+                  "placeholder": "Child’s name"
+                },
+                {
+                  "type": "text",
+                  "content": ""
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "content": "Date: ",
+                  "align": "right"
+                },
+                {
+                  "type": "field",
+                  "id": "main_child_date",
+                  "placeholder": "Date",
+                  "align": "right"
+                },
+                {
+                  "type": "text",
+                  "content": "",
+                  "align": "right"
+                }
+              ]
+            ]
+          },
+          {
+            "type": "text",
+            "content": "Person providing info: "
+          },
+          {
+            "type": "field",
+            "id": "main_person_info",
+            "placeholder": "Person providing info"
+          },
+          {
+            "type": "text",
+            "content": "\nAllergies / alergias: "
+          },
+          {
+            "type": "field",
+            "id": "main_allergies",
+            "placeholder": "Allergies / alergias"
+          },
+          {
+            "type": "text",
+            "content": "\nCurrent Medications / medicamentos: "
+          },
+          {
+            "type": "field",
+            "id": "main_current_medications",
+            "placeholder": "Current Medications / medicamentos"
+          },
+          {
+            "type": "text",
+            "content": "\nTherapies in the past: "
+          },
+          {
+            "type": "field",
+            "id": "main_therapies_past",
+            "placeholder": "Therapies in the past"
+          },
+          {
+            "type": "text",
+            "content": "\nCurrent therapies: "
+          },
+          {
+            "type": "field",
+            "id": "main_therapies_current",
+            "placeholder": "Current therapies"
+          },
+          {
+            "type": "text",
+            "content": "\nSchool and current grade: "
+          },
+          {
+            "type": "field",
+            "id": "main_school",
+            "placeholder": "School and current grade"
+          },
+          {
+            "type": "text",
+            "content": "\n"
+          },
+          {
+            "type": "text",
+            "html": "<u>Concerns / Preocupaciones:</u>"
+          },
+          {
+            "type": "text",
+            "content": "\n"
+          },
+          {
+            "type": "field",
+            "id": "main_concerns",
+            "placeholder": "Concerns / Preocupaciones"
+          },
+          {
+            "type": "text",
+            "content": "\n"
+          },
+          {
+            "type": "text",
+            "html": "<u>Goals / Metas:</u>"
+          },
+          {
+            "type": "text",
+            "content": "\n"
+          },
+          {
+            "type": "field",
+            "id": "main_goals",
+            "placeholder": "Goals / Metas"
+          },
+          {
+            "type": "text",
+            "content": "\n\nPlease complete the activities of daily living’ table using these codes\n"
+          },
+          {
+            "type": "columns",
+            "id": "columns_1796637044501_1",
+            "widths": [
+              "1fr",
+              "1fr"
+            ],
+            "columns": [
+              [
+                {
+                  "type": "text",
+                  "content": "Key for levels of assistance\n-Ind - (child performs 100%)\n-Min A - (child needs 25% help)\n-Mod A - (child needs 25-50% help)\n-Max A - (child needs 50-75% help)\n-Dep - (child needs 75-100% help)\n"
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "content": "Clave para niveles de asistencia\n-Ind - (niño/a 100% solo)\n-Min A - (niño/a necesita 25% de ayuda)\n-Mod A - (niño/a necesita 25-50% de ayda)\n-Max A - (niño/a necesita 50-75% de ayuda)\n-Dep - (niño/a necesita 75-100% de ayuda)\n"
+                }
+              ]
+            ]
+          },
+          {
+            "type": "text",
+            "content": "\nADLS TABLE – Please circle the correct and current level of assistance\n\n"
+          },
+          {
+            "type": "table",
+            "id": "main_undressing",
+            "rows": [
+              {
+                "key": "row1",
+                "label": "Shoes off / quitarse los zapatos"
+              },
+              {
+                "key": "row2",
+                "label": "Socks off / quitarse los calcetines"
+              },
+              {
+                "key": "row3",
+                "label": "Shift off (pull over) / quitarse un pulover"
+              },
+              {
+                "key": "row4",
+                "label": "Shirt off (front opening after unbuttoning) / quitarse una camisa"
+              },
+              {
+                "key": "row5",
+                "label": "Pants off / quitarse los pantalones"
+              },
+              {
+                "key": "row6",
+                "label": "Coat off / quitarse la chaqueta"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "content": "\n\n"
+          },
+          {
+            "type": "table",
+            "id": "main_dressing",
+            "rows": [
+              {
+                "key": "row1",
+                "label": "Shoes on / ponerse los zapatos"
+              },
+              {
+                "key": "row2",
+                "label": "Socks on / ponerse los calcetines"
+              },
+              {
+                "key": "row3",
+                "label": "Shirt on (pull over) / ponerse el pulover"
+              },
+              {
+                "key": "row4",
+                "label": "Shirt on (front opening – no buttons included) / ponerse la camisa"
+              },
+              {
+                "key": "row5",
+                "label": "Pants on / ponerse los pantalones"
+              },
+              {
+                "key": "row6",
+                "label": "Coat on / ponerse la chaqueta"
+              },
+              {
+                "key": "row7",
+                "label": "Ties shoes / amarrar los zapatos"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "content": "\n\n"
+          },
+          {
+            "type": "table",
+            "id": "main_fasteners",
+            "rows": [
+              {
+                "key": "row1",
+                "label": "Open buttons / abrir botones"
+              },
+              {
+                "key": "row2",
+                "label": "Close buttons / cerrar botones"
+              },
+              {
+                "key": "row3",
+                "label": "Open snaps / abrir broches"
+              },
+              {
+                "key": "row4",
+                "label": "Close snaps / cerrar broches"
+              },
+              {
+                "key": "row5",
+                "label": "Zip up/down / subir y bajar la cremallera"
+              },
+              {
+                "key": "row6",
+                "label": "Engage zipper / unir la cremallera"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "content": "\n\n"
+          },
+          {
+            "type": "table",
+            "id": "main_toileting",
+            "rows": [
+              {
+                "key": "row1",
+                "label": "Initiates toileting / va al inhodoro"
+              },
+              {
+                "key": "row2",
+                "label": "Manages clothing / se pone/quita ropa"
+              },
+              {
+                "key": "row3",
+                "label": "Wipes self / se limpia solo/a"
+              },
+              {
+                "key": "row4",
+                "label": "Hand washing / lavarse las manos"
+              },
+              {
+                "key": "row5",
+                "label": "Sequencing task. / seguir secuencia"
+              },
+              {
+                "key": "row6",
+                "label": "Bathroom mobility. / mobilidad en el baño"
+              },
+              {
+                "key": "row7",
+                "label": "Hygiene"
+              },
+              {
+                "key": "row8",
+                "label": "Tooth brushing / cepilla los dientes"
+              },
+              {
+                "key": "row9",
+                "label": "Bathing / bañarse"
+              },
+              {
+                "key": "row10",
+                "label": "Washing-brush hair / lavarse-peinarse el pelo"
+              },
+              {
+                "key": "row11",
+                "label": "Apply deodorant / ponerse desodorante"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "content": "\n"
+          }
+        ],
+        "fieldValues": {
+          "main_child_name": "",
+          "main_child_date": "",
+          "main_person_info": "",
+          "main_allergies": "",
+          "main_current_medications": "",
+          "main_therapies_past": "",
+          "main_therapies_current": "",
+          "main_school": "",
+          "main_concerns": "",
+          "main_goals": "",
+          "main_undressing_row1_name": "Shoes off / quitarse los zapatos",
+          "main_undressing_row1_level": "",
+          "main_undressing_row2_name": "Socks off / quitarse los calcetines",
+          "main_undressing_row2_level": "",
+          "main_undressing_row3_name": "Shift off (pull over) / quitarse un pulover",
+          "main_undressing_row3_level": "",
+          "main_undressing_row4_name": "Shirt off (front opening after unbuttoning) / quitarse una camisa",
+          "main_undressing_row4_level": "",
+          "main_undressing_row5_name": "Pants off / quitarse los pantalones",
+          "main_undressing_row5_level": "",
+          "main_undressing_row6_name": "Coat off / quitarse la chaqueta",
+          "main_undressing_row6_level": "",
+          "main_dressing_row1_name": "Shoes on / ponerse los zapatos",
+          "main_dressing_row1_level": "",
+          "main_dressing_row2_name": "Socks on / ponerse los calcetines",
+          "main_dressing_row2_level": "",
+          "main_dressing_row3_name": "Shirt on (pull over) / ponerse el pulover",
+          "main_dressing_row3_level": "",
+          "main_dressing_row4_name": "Shirt on (front opening – no buttons included) / ponerse la camisa",
+          "main_dressing_row4_level": "",
+          "main_dressing_row5_name": "Pants on / ponerse los pantalones",
+          "main_dressing_row5_level": "",
+          "main_dressing_row6_name": "Coat on / ponerse la chaqueta",
+          "main_dressing_row6_level": "",
+          "main_dressing_row7_name": "Ties shoes / amarrar los zapatos",
+          "main_dressing_row7_level": "",
+          "main_fasteners_row1_name": "Open buttons / abrir botones",
+          "main_fasteners_row1_level": "",
+          "main_fasteners_row2_name": "Close buttons / cerrar botones",
+          "main_fasteners_row2_level": "",
+          "main_fasteners_row3_name": "Open snaps / abrir broches",
+          "main_fasteners_row3_level": "",
+          "main_fasteners_row4_name": "Close snaps / cerrar broches",
+          "main_fasteners_row4_level": "",
+          "main_fasteners_row5_name": "Zip up/down / subir y bajar la cremallera",
+          "main_fasteners_row5_level": "",
+          "main_fasteners_row6_name": "Engage zipper / unir la cremallera",
+          "main_fasteners_row6_level": "",
+          "main_toileting_row1_name": "Initiates toileting / va al inhodoro",
+          "main_toileting_row1_level": "",
+          "main_toileting_row2_name": "Manages clothing / se pone/quita ropa",
+          "main_toileting_row2_level": "",
+          "main_toileting_row3_name": "Wipes self / se limpia solo/a",
+          "main_toileting_row3_level": "",
+          "main_toileting_row4_name": "Hand washing / lavarse las manos",
+          "main_toileting_row4_level": "",
+          "main_toileting_row5_name": "Sequencing task. / seguir secuencia",
+          "main_toileting_row5_level": "",
+          "main_toileting_row6_name": "Bathroom mobility. / mobilidad en el baño",
+          "main_toileting_row6_level": "",
+          "main_toileting_row7_name": "Hygiene",
+          "main_toileting_row7_level": "",
+          "main_toileting_row8_name": "Tooth brushing / cepilla los dientes",
+          "main_toileting_row8_level": "",
+          "main_toileting_row9_name": "Bathing / bañarse",
+          "main_toileting_row9_level": "",
+          "main_toileting_row10_name": "Washing-brush hair / lavarse-peinarse el pelo",
+          "main_toileting_row10_level": "",
+          "main_toileting_row11_name": "Apply deodorant / ponerse desodorante",
+          "main_toileting_row11_level": "",
+          "emotional_history_emotional_row1_name": "Cooperation / cooperación",
+          "emotional_history_emotional_row1_rating": "",
+          "emotional_history_emotional_row2_name": "Motivation / motivación",
+          "emotional_history_emotional_row2_rating": "",
+          "emotional_history_emotional_row3_name": "Frustration level / nivel de frustracion",
+          "emotional_history_emotional_row3_rating": "",
+          "emotional_history_emotional_row4_name": "Impulsivity / impulsividad",
+          "emotional_history_emotional_row4_rating": "",
+          "emotional_history_emotional_row5_name": "Response to limit setting / reacción a limite impuesto",
+          "emotional_history_emotional_row5_rating": "",
+          "emotional_history_emotional_row6_name": "Safety awareness / conciencia de seguridad",
+          "emotional_history_emotional_row6_rating": "",
+          "emotional_history_emotional_row7_name": "Coping skills / habilidad de responder/reaccionar a un enfrentamiento",
+          "emotional_history_emotional_row7_rating": "",
+          "emotional_history_emotional_row8_name": "Tolerance for change in routine or plans / tolerancia a cambio de rutina",
+          "emotional_history_emotional_row8_rating": "",
+          "emotional_history_emotional_row9_name": "Self-esteem / auto-estima",
+          "emotional_history_emotional_row9_rating": "",
+          "emotional_history_emotional_row10_name": "Separates from parent or familiar adult / separación del padre o familiar",
+          "emotional_history_emotional_row10_rating": "",
+          "emotional_history_selection_row1_activity": "Frequency/frecuencia =",
+          "emotional_history_selection_row1_selection": "",
+          "emotional_history_average_of_meltdowns_per_day_promedio_de_enfados_por_d_a": "",
+          "emotional_history_average_of_meltdowns_per_week_promedio_de_enfados_por_semana": "",
+          "emotional_history_selection_2_row1_activity": [],
+          "emotional_history_selection_2_row1_selection": [],
+          "emotional_history_selection_3_row1_activity": [],
+          "emotional_history_selection_3_row1_selection": []
+        }
+      }
+    },
+    {
+      "id": "EhURL-VXxe",
+      "type": "documentSection",
+      "data": {
+        "name": "Emotional history",
+        "label": "Emotional history",
+        "collapsed": false,
+        "repeatable": false,
+        "hideTitleInPreview": false,
+        "borderTop": false,
+        "borderBottom": false,
+        "eachRowOnNewPage": false,
+        "keepOnOnePage": false,
+        "visibility": null,
+        "segments": [
+          {
+            "type": "table",
+            "id": "emotional_history_emotional",
+            "rows": [
+              {
+                "key": "row1",
+                "label": "Cooperation / cooperación"
+              },
+              {
+                "key": "row2",
+                "label": "Motivation / motivación"
+              },
+              {
+                "key": "row3",
+                "label": "Frustration level / nivel de frustracion"
+              },
+              {
+                "key": "row4",
+                "label": "Impulsivity / impulsividad"
+              },
+              {
+                "key": "row5",
+                "label": "Response to limit setting / reacción a limite impuesto"
+              },
+              {
+                "key": "row6",
+                "label": "Safety awareness / conciencia de seguridad"
+              },
+              {
+                "key": "row7",
+                "label": "Coping skills / habilidad de responder/reaccionar a un enfrentamiento"
+              },
+              {
+                "key": "row8",
+                "label": "Tolerance for change in routine or plans / tolerancia a cambio de rutina"
+              },
+              {
+                "key": "row9",
+                "label": "Self-esteem / auto-estima"
+              },
+              {
+                "key": "row10",
+                "label": "Separates from parent or familiar adult / separación del padre o familiar"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "content": "\nTantrums / Berrienche (enojo, enfado)\n\n"
+          },
+          {
+            "type": "table",
+            "id": "emotional_history_selection",
+            "rows": [
+              {
+                "key": "row1",
+                "label": "Frequency/frecuencia ="
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "content": "\n\n\nAverage # of \"meltdowns\" per day / promedio de “enfados” por día: "
+          },
+          {
+            "type": "field",
+            "id": "emotional_history_average_of_meltdowns_per_day_promedio_de_enfados_por_d_a",
+            "placeholder": "Average # of \"meltdowns\" per day / promedio de “enfados” por día"
+          },
+          {
+            "type": "text",
+            "content": "\nAverage # of \"meltdowns\" per week / promedio de “enfados” por semana: "
+          },
+          {
+            "type": "field",
+            "id": "emotional_history_average_of_meltdowns_per_week_promedio_de_enfados_por_semana",
+            "placeholder": "Average # of \"meltdowns\" per week / promedio de “enfados” por semana"
+          },
+          {
+            "type": "text",
+            "content": "\nAggression / agresividad (circle if applies / circule si aplica)\n\n"
+          },
+          {
+            "type": "table",
+            "id": "emotional_history_selection_2",
+            "rows": [
+              {
+                "key": "row1",
+                "label": "verbally / verbal"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "content": "\n\n"
+          },
+          {
+            "type": "table",
+            "id": "emotional_history_selection_3",
+            "rows": [
+              {
+                "key": "row1",
+                "label": "physically / fisicamente"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "content": "\n"
+          }
+        ],
+        "fieldValues": {
+          "main_child_name": "",
+          "main_child_date": "",
+          "main_person_info": "",
+          "main_allergies": "",
+          "main_current_medications": "",
+          "main_therapies_past": "",
+          "main_therapies_current": "",
+          "main_school": "",
+          "main_concerns": "",
+          "main_goals": "",
+          "main_undressing_row1_name": "Shoes off / quitarse los zapatos",
+          "main_undressing_row1_level": "",
+          "main_undressing_row2_name": "Socks off / quitarse los calcetines",
+          "main_undressing_row2_level": "",
+          "main_undressing_row3_name": "Shift off (pull over) / quitarse un pulover",
+          "main_undressing_row3_level": "",
+          "main_undressing_row4_name": "Shirt off (front opening after unbuttoning) / quitarse una camisa",
+          "main_undressing_row4_level": "",
+          "main_undressing_row5_name": "Pants off / quitarse los pantalones",
+          "main_undressing_row5_level": "",
+          "main_undressing_row6_name": "Coat off / quitarse la chaqueta",
+          "main_undressing_row6_level": "",
+          "main_dressing_row1_name": "Shoes on / ponerse los zapatos",
+          "main_dressing_row1_level": "",
+          "main_dressing_row2_name": "Socks on / ponerse los calcetines",
+          "main_dressing_row2_level": "",
+          "main_dressing_row3_name": "Shirt on (pull over) / ponerse el pulover",
+          "main_dressing_row3_level": "",
+          "main_dressing_row4_name": "Shirt on (front opening – no buttons included) / ponerse la camisa",
+          "main_dressing_row4_level": "",
+          "main_dressing_row5_name": "Pants on / ponerse los pantalones",
+          "main_dressing_row5_level": "",
+          "main_dressing_row6_name": "Coat on / ponerse la chaqueta",
+          "main_dressing_row6_level": "",
+          "main_dressing_row7_name": "Ties shoes / amarrar los zapatos",
+          "main_dressing_row7_level": "",
+          "main_fasteners_row1_name": "Open buttons / abrir botones",
+          "main_fasteners_row1_level": "",
+          "main_fasteners_row2_name": "Close buttons / cerrar botones",
+          "main_fasteners_row2_level": "",
+          "main_fasteners_row3_name": "Open snaps / abrir broches",
+          "main_fasteners_row3_level": "",
+          "main_fasteners_row4_name": "Close snaps / cerrar broches",
+          "main_fasteners_row4_level": "",
+          "main_fasteners_row5_name": "Zip up/down / subir y bajar la cremallera",
+          "main_fasteners_row5_level": "",
+          "main_fasteners_row6_name": "Engage zipper / unir la cremallera",
+          "main_fasteners_row6_level": "",
+          "main_toileting_row1_name": "Initiates toileting / va al inhodoro",
+          "main_toileting_row1_level": "",
+          "main_toileting_row2_name": "Manages clothing / se pone/quita ropa",
+          "main_toileting_row2_level": "",
+          "main_toileting_row3_name": "Wipes self / se limpia solo/a",
+          "main_toileting_row3_level": "",
+          "main_toileting_row4_name": "Hand washing / lavarse las manos",
+          "main_toileting_row4_level": "",
+          "main_toileting_row5_name": "Sequencing task. / seguir secuencia",
+          "main_toileting_row5_level": "",
+          "main_toileting_row6_name": "Bathroom mobility. / mobilidad en el baño",
+          "main_toileting_row6_level": "",
+          "main_toileting_row7_name": "Hygiene",
+          "main_toileting_row7_level": "",
+          "main_toileting_row8_name": "Tooth brushing / cepilla los dientes",
+          "main_toileting_row8_level": "",
+          "main_toileting_row9_name": "Bathing / bañarse",
+          "main_toileting_row9_level": "",
+          "main_toileting_row10_name": "Washing-brush hair / lavarse-peinarse el pelo",
+          "main_toileting_row10_level": "",
+          "main_toileting_row11_name": "Apply deodorant / ponerse desodorante",
+          "main_toileting_row11_level": "",
+          "emotional_history_emotional_row1_name": "Cooperation / cooperación",
+          "emotional_history_emotional_row1_rating": "",
+          "emotional_history_emotional_row2_name": "Motivation / motivación",
+          "emotional_history_emotional_row2_rating": "",
+          "emotional_history_emotional_row3_name": "Frustration level / nivel de frustracion",
+          "emotional_history_emotional_row3_rating": "",
+          "emotional_history_emotional_row4_name": "Impulsivity / impulsividad",
+          "emotional_history_emotional_row4_rating": "",
+          "emotional_history_emotional_row5_name": "Response to limit setting / reacción a limite impuesto",
+          "emotional_history_emotional_row5_rating": "",
+          "emotional_history_emotional_row6_name": "Safety awareness / conciencia de seguridad",
+          "emotional_history_emotional_row6_rating": "",
+          "emotional_history_emotional_row7_name": "Coping skills / habilidad de responder/reaccionar a un enfrentamiento",
+          "emotional_history_emotional_row7_rating": "",
+          "emotional_history_emotional_row8_name": "Tolerance for change in routine or plans / tolerancia a cambio de rutina",
+          "emotional_history_emotional_row8_rating": "",
+          "emotional_history_emotional_row9_name": "Self-esteem / auto-estima",
+          "emotional_history_emotional_row9_rating": "",
+          "emotional_history_emotional_row10_name": "Separates from parent or familiar adult / separación del padre o familiar",
+          "emotional_history_emotional_row10_rating": "",
+          "emotional_history_selection_row1_activity": "Frequency/frecuencia =",
+          "emotional_history_selection_row1_selection": "",
+          "emotional_history_average_of_meltdowns_per_day_promedio_de_enfados_por_d_a": "",
+          "emotional_history_average_of_meltdowns_per_week_promedio_de_enfados_por_semana": "",
+          "emotional_history_selection_2_row1_activity": [],
+          "emotional_history_selection_2_row1_selection": [],
+          "emotional_history_selection_3_row1_activity": [],
+          "emotional_history_selection_3_row1_selection": []
+        }
+      }
+    }
+  ],
+  "pageSetup": {
+    "format": "letter",
+    "orientation": "portrait",
+    "protectFieldsInFillMode": true,
+    "protectTextInFillMode": true,
+    "autoAdvanceFillFields": true,
+    "margin": 5,
+    "valueStyle": {
+      "fontWeight": "bold"
+    }
+  },
+  "catalogs": {
+    "lists": {
+      "assistance_level": {
+        "id": "assistance_level",
+        "label": "Level of Assistance",
+        "items": [
+          {
+            "id": "ind",
+            "label": "Ind",
+            "value": "Ind"
+          },
+          {
+            "id": "min_a",
+            "label": "Min A",
+            "value": "Min A"
+          },
+          {
+            "id": "mod_a",
+            "label": "Mod A",
+            "value": "Mod A"
+          },
+          {
+            "id": "max_a",
+            "label": "Max A",
+            "value": "Max A"
+          },
+          {
+            "id": "dep",
+            "label": "Dep.",
+            "value": "Dep."
+          }
+        ]
+      },
+      "emotional_rating": {
+        "id": "emotional_rating",
+        "label": "Emotional rating",
+        "items": [
+          {
+            "id": "good_buena",
+            "label": "Good/Buena",
+            "value": "Good/Buena"
+          },
+          {
+            "id": "fair_regular",
+            "label": "Fair/Regular",
+            "value": "Fair/Regular"
+          },
+          {
+            "id": "poor_mala",
+            "label": "Poor/Mala",
+            "value": "Poor/Mala"
+          }
+        ]
+      },
+      "frequency": {
+        "id": "frequency",
+        "label": "Frequency",
+        "items": [
+          {
+            "id": "never_nunca",
+            "label": "never/nunca",
+            "value": "never/nunca"
+          },
+          {
+            "id": "seldom_raramente",
+            "label": "seldom/raramente",
+            "value": "seldom/raramente"
+          },
+          {
+            "id": "occasionally_ocacionalmente",
+            "label": "occasionally/ocacionalmente",
+            "value": "occasionally/ocacionalmente"
+          },
+          {
+            "id": "frequent_frequentemente",
+            "label": "frequent/frequentemente",
+            "value": "frequent/frequentemente"
+          }
+        ]
+      },
+      "verbal_outbursts": {
+        "id": "verbal_outbursts",
+        "label": "Verbal outbursts",
+        "items": [
+          {
+            "id": "loud_alta_voz",
+            "label": "loud/alta voz",
+            "value": "loud/alta voz"
+          },
+          {
+            "id": "yell_vociferar",
+            "label": "yell/vociferar",
+            "value": "yell/vociferar"
+          },
+          {
+            "id": "scream_gritar",
+            "label": "scream/gritar",
+            "value": "scream/gritar"
+          },
+          {
+            "id": "cry_llorar",
+            "label": "cry /llorar",
+            "value": "cry /llorar"
+          },
+          {
+            "id": "say_hurtful_things_dice_frases_hirientes",
+            "label": "say hurtful things/dice frases hirientes",
+            "value": "say hurtful things/dice frases hirientes"
+          }
+        ]
+      },
+      "physical_aggression": {
+        "id": "physical_aggression",
+        "label": "Physical aggression",
+        "items": [
+          {
+            "id": "hit_golpea",
+            "label": "hit/golpea",
+            "value": "hit/golpea"
+          },
+          {
+            "id": "kick_patea",
+            "label": "kick/patea",
+            "value": "kick/patea"
+          },
+          {
+            "id": "bite_muerde",
+            "label": "bite/muerde",
+            "value": "bite/muerde"
+          },
+          {
+            "id": "spit_escupe_pinch_pellisca",
+            "label": "spit/escupe – pinch/pellisca",
+            "value": "spit/escupe – pinch/pellisca"
+          },
+          {
+            "id": "slam_doors_tira_las_puertas",
+            "label": "slam doors/tira las puertas",
+            "value": "slam doors/tira las puertas"
+          },
+          {
+            "id": "throw_objects_lanza_los_objetos",
+            "label": "throw objects/lanza los objetos",
+            "value": "throw objects/lanza los objetos"
+          },
+          {
+            "id": "tear_papers_rompe_papeles",
+            "label": "tear papers/rompe papeles",
+            "value": "tear papers/rompe papeles"
+          },
+          {
+            "id": "damage_property_destruye_propiedad",
+            "label": "damage property/destruye propiedad",
+            "value": "damage property/destruye propiedad"
+          }
+        ]
+      }
+    },
+    "trees": {}
+  }
+}

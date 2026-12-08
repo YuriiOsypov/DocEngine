@@ -2,6 +2,7 @@ import PdfPrinter from 'pdfmake';
 import type { TDocumentDefinitions } from 'pdfmake/interfaces.js';
 import type { EditorDocument, PdfFontFamilyFiles, PdfGenerateInput, PdfRenderOptions } from './types.js';
 import { renderDocumentToPdfDefinition } from './document-pdf-definition-node.js';
+import { ensureDomEnvironment } from './html-environment.js';
 import { mergeTemplateAndDocument } from './merge-document.js';
 import { assertSafePdfmakeImages } from './safe-pdf-images.js';
 
@@ -31,6 +32,8 @@ export async function generateDocumentPdf(
   doc: EditorDocument,
   options: PdfRenderOptions = {},
 ): Promise<Buffer> {
+  // hideEmptyValues → filterSegmentsForPreview uses DOMParser on HTML text segments.
+  await ensureDomEnvironment();
   const { docDefinition, fonts } = renderDocumentToPdfDefinition(doc, options);
   return generatePdfBuffer(docDefinition as TDocumentDefinitions, fonts);
 }

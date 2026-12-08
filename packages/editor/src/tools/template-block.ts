@@ -113,6 +113,8 @@ export default class TemplateBlock {
       mappingMode: !!this.config.mappingMode,
       editorHolder: this.config.editorHolder,
       getRegistry: this.config.getRegistry,
+      getProtectFieldsInFillMode: this.config.getProtectFieldsInFillMode,
+      getProtectTextInFillMode: this.config.getProtectTextInFillMode,
       onActivateFillField: async (token: any) => {
         const fieldId = token?.dataset?.fieldId;
         if (!fieldId) return;

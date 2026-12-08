@@ -753,12 +753,25 @@ function resolveCatalogs(options = {}) {
   if (options.catalogs) {
     return options.catalogs;
   }
+  const fromData =
+    options.data && options.data.catalogs && typeof options.data.catalogs === 'object'
+      ? options.data.catalogs
+      : null;
   const schemas = Object.values((options.data && options.data.fieldSchemas) || {});
   const needsCatalog = schemas.some((s) => s && (s.commonListId || s.commonTreeId));
   const bundled =
     typeof window !== 'undefined' &&
     window.DocEditor &&
     window.DocEditor.ophthalmologyCatalogs;
+  if (fromData && needsCatalog && bundled) {
+    return {
+      lists: { ...(bundled.lists || {}), ...(fromData.lists || {}) },
+      trees: { ...(bundled.trees || {}), ...(fromData.trees || {}) },
+    };
+  }
+  if (fromData) {
+    return fromData;
+  }
   if (needsCatalog && bundled) {
     return bundled;
   }

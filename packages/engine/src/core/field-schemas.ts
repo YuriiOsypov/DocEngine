@@ -1,11 +1,11 @@
 import { createEmptyImageValue } from '../utils/image-values.js';
 import { findFieldPlacement } from './field-id.js';
-import { mapSegments } from './segment-tree.js';
+import { mapSegments, walkSegments } from './segment-tree.js';
 import {
   renameFieldNameInFormulas,
   renameTableColumnInFormulas,
 } from './formula-field-index.js';
-import type { FieldHandler, FieldSchema } from '../types.js';
+import type { EditorBlock, FieldHandler, FieldSchema } from '../types.js';
 
 type TableRow = { key: string; label?: string };
 /** Soft schema bag — plugins add many optional keys beyond FieldSchema. */
@@ -1068,6 +1068,39 @@ export function syncColumnListSourceSettings( fieldId: any, updated: any, fieldS
   return next;
 }
 
+/**
+ * Copies `readonly` from one table cell to every cell in the same column.
+ * Matches column-wide formatting: editing one cell applies to the whole column.
+ */
+export function syncColumnReadonlySettings( fieldId: any, updated: any, fieldSchemas: any = {}) {
+  const cellRef = parseCellFieldId(fieldId, fieldSchemas);
+  if (!cellRef || !updated) return fieldSchemas;
+
+  const next = { ...fieldSchemas, [fieldId]: updated };
+  const columnIds = listColumnCellFieldIds(cellRef.tableFieldId, cellRef.colKey, next);
+  const readonlyOn = !!updated.readonly;
+
+  for (const id of columnIds) {
+    if (id === fieldId) continue;
+    const existing = next[id];
+    if (!existing) continue;
+    if (!!existing.readonly === readonlyOn) continue;
+
+    const patched = { ...existing };
+    if (readonlyOn) patched.readonly = true;
+    else delete patched.readonly;
+    next[id] = patched;
+  }
+
+  return next;
+}
+
+/** Apply column-scoped schema syncs (list sources + readonly) after a cell save. */
+export function syncColumnCellSettings( fieldId: any, updated: any, fieldSchemas: any = {}) {
+  const withList = syncColumnListSourceSettings(fieldId, updated, fieldSchemas);
+  return syncColumnReadonlySettings(fieldId, updated, withList);
+}
+
 function isNonEmptyDisplayStyle(style: any): style is Record<string, unknown> {
   return !!style && typeof style === 'object' && Object.keys(style).length > 0;
 }
@@ -1325,6 +1358,220 @@ export function generateTableRowKey( existingRows: any = []) {
   let index = 1;
   while (used.has(`row${index}`)) index += 1;
   return `row${index}`;
+}
+
+function isSequentialTableRowKeys(rows: TableRow[] = []): boolean {
+  return rows.every((row, index) => String(row?.key ?? '') === `row${index + 1}`);
+}
+
+function collectOrderedTableRows(
+  tableId: string,
+  tableSchema: SoftSchema | null | undefined,
+  blocks: EditorBlock[] = [],
+): TableRow[] {
+  let segmentRows: TableRow[] | null = null;
+  for (const block of blocks ?? []) {
+    if (block.type !== 'documentSection') continue;
+    walkSegments((block.data as { segments?: unknown[] } | undefined)?.segments as any, (seg: any) => {
+      if (segmentRows || seg?.type !== 'table' || seg.id !== tableId) return;
+      if (Array.isArray(seg.rows) && seg.rows.length) {
+        segmentRows = seg.rows.map((row: any) => ({
+          key: String(row.key),
+          label: String(row.label ?? ''),
+        }));
+      }
+    });
+    if (segmentRows) break;
+  }
+
+  const resolved = resolveTableInstanceRows(segmentRows, tableSchema);
+  const discovered = extractRowKeysFromTableValues(
+    tableId,
+    tableSchema,
+    Object.assign(
+      {},
+      ...((blocks ?? []).flatMap((block: any) => {
+        const maps = [];
+        if (block?.data?.fieldValues) maps.push(block.data.fieldValues);
+        if (block?.data?.cells) maps.push(block.data.cells);
+        return maps;
+      }) as object[]),
+    ),
+  );
+  return mergeTableInstanceRows(resolved, discovered, tableSchema) as TableRow[];
+}
+
+function renameTableRowKeyEverywhere(
+  tableId: string,
+  oldKey: string,
+  newKey: string,
+  columns: Array<{ key: string }>,
+  fieldSchemas: Record<string, SoftSchema>,
+  blocks: EditorBlock[],
+): { fieldSchemas: Record<string, SoftSchema>; blocks: EditorBlock[] } {
+  if (oldKey === newKey) {
+    return { fieldSchemas, blocks };
+  }
+
+  let nextSchemas: Record<string, SoftSchema> = { ...fieldSchemas };
+  const nextBlocks: EditorBlock[] = JSON.parse(JSON.stringify(blocks ?? []));
+  const idPairs: Array<{ oldId: string; newId: string }> = [];
+
+  for (const col of columns) {
+    idPairs.push({
+      oldId: cellFieldId(tableId, oldKey, col.key),
+      newId: cellFieldId(tableId, newKey, col.key),
+    });
+  }
+
+  // Catch orphan cell schemas that still belong to this row (unknown / stale cols).
+  const prefix = `${tableId}_${oldKey}_`;
+  for (const id of Object.keys(nextSchemas)) {
+    if (!id.startsWith(prefix)) continue;
+    if (idPairs.some((pair) => pair.oldId === id)) continue;
+    idPairs.push({
+      oldId: id,
+      newId: `${tableId}_${newKey}_${id.slice(prefix.length)}`,
+    });
+  }
+
+  for (const { oldId, newId } of idPairs) {
+    if (oldId === newId) continue;
+    if (nextSchemas[oldId]) {
+      const prev = nextSchemas[oldId];
+      nextSchemas[newId] = {
+        ...prev,
+        ...(prev.id === oldId ? { id: newId } : null),
+      };
+      delete nextSchemas[oldId];
+    }
+
+    for (const [schemaId, schema] of Object.entries(nextSchemas)) {
+      if (schema?.type !== 'computed') continue;
+      const formula = String(schema.formula ?? '');
+      if (!formula.includes(`{${oldId}}`)) continue;
+      nextSchemas[schemaId] = {
+        ...schema,
+        formula: renameIdInFormula(formula, oldId, newId),
+      };
+    }
+
+    for (const block of nextBlocks) {
+      if (block.type === 'documentSection' && block.data?.fieldValues) {
+        renameCellKeyInMap(block.data.fieldValues, oldId, newId);
+      }
+      if (block.data?.cells && typeof block.data.cells === 'object') {
+        renameCellKeyInMap(block.data.cells, oldId, newId);
+      }
+    }
+  }
+
+  if (nextSchemas[tableId]?.rows?.length) {
+    nextSchemas[tableId] = {
+      ...nextSchemas[tableId],
+      rows: nextSchemas[tableId].rows.map((row: any) =>
+        String(row.key) === oldKey ? { ...row, key: newKey } : row,
+      ),
+    };
+  }
+
+  for (const block of nextBlocks) {
+    if (block.type !== 'documentSection') continue;
+    const data = block.data as { segments?: unknown[] } | undefined;
+    if (!data?.segments) continue;
+    (block as any).data = {
+      ...data,
+      segments: mapSegments(data.segments as any, (seg: any) => {
+        if (seg.type !== 'table' || seg.id !== tableId || !Array.isArray(seg.rows)) return seg;
+        return {
+          ...seg,
+          rows: seg.rows.map((row: any) =>
+            String(row.key) === oldKey ? { ...row, key: newKey } : row,
+          ),
+        };
+      }),
+    };
+  }
+
+  clearFieldSchemaLookup(nextSchemas);
+  return { fieldSchemas: nextSchemas, blocks: nextBlocks };
+}
+
+/**
+ * Rewrite fixed/instance table row keys to sequential `row1`, `row2`, … and
+ * rename matching cell field ids / values. Safe to run on every document load;
+ * no-ops when keys are already sequential.
+ */
+export function migrateTableRowKeys(
+  blocks: EditorBlock[] = [],
+  fieldSchemas: Record<string, SoftSchema> = {},
+): { fieldSchemas: Record<string, SoftSchema>; blocks: EditorBlock[] } {
+  let schemas: Record<string, SoftSchema> = { ...(fieldSchemas ?? {}) };
+  let nextBlocks: EditorBlock[] = JSON.parse(JSON.stringify(blocks ?? []));
+
+  const tableIds = new Set<string>();
+  for (const [id, schema] of Object.entries(schemas)) {
+    if (schema?.type === 'table') tableIds.add(id);
+  }
+  for (const block of nextBlocks) {
+    if (block.type === 'documentSection') {
+      walkSegments((block.data as { segments?: unknown[] } | undefined)?.segments as any, (seg: any) => {
+        if (seg?.type === 'table' && seg.id) tableIds.add(seg.id);
+      });
+    }
+    if (
+      block.type === 'visionTable' ||
+      (block.type === 'templateBlock' && (block.data as any)?.fieldType === 'table')
+    ) {
+      const tableId =
+        (block.data as any)?.fieldId ?? (block.type === 'visionTable' ? 'visionTable' : null);
+      if (tableId) tableIds.add(tableId);
+    }
+  }
+
+  for (const tableId of tableIds) {
+    const tableSchema = schemas[tableId];
+    if (!tableSchema || tableSchema.type !== 'table') continue;
+
+    const rows = collectOrderedTableRows(tableId, tableSchema, nextBlocks);
+    if (!rows.length || isSequentialTableRowKeys(rows)) continue;
+
+    const columns = Array.isArray(tableSchema.columns) ? tableSchema.columns : [];
+    const plan = rows.map((row, index) => ({
+      oldKey: String(row.key),
+      tempKey: `__migrow${index + 1}`,
+      newKey: `row${index + 1}`,
+    }));
+
+    for (const step of plan) {
+      if (step.oldKey === step.tempKey) continue;
+      const result = renameTableRowKeyEverywhere(
+        tableId,
+        step.oldKey,
+        step.tempKey,
+        columns,
+        schemas,
+        nextBlocks,
+      );
+      schemas = result.fieldSchemas;
+      nextBlocks = result.blocks;
+    }
+    for (const step of plan) {
+      if (step.tempKey === step.newKey) continue;
+      const result = renameTableRowKeyEverywhere(
+        tableId,
+        step.tempKey,
+        step.newKey,
+        columns,
+        schemas,
+        nextBlocks,
+      );
+      schemas = result.fieldSchemas;
+      nextBlocks = result.blocks;
+    }
+  }
+
+  return { fieldSchemas: schemas, blocks: nextBlocks };
 }
 
 export function resolveTableInstanceRows( segmentRows: any, tableSchema: any) {

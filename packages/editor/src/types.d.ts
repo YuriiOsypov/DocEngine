@@ -423,6 +423,11 @@ export interface TemplatePageSetup {
   fieldHighlight?: FieldHighlightStyle;
   /** When true (default), Backspace/Delete cannot remove field tokens in fill mode. */
   protectFieldsInFillMode?: boolean;
+  /**
+   * When true (default), static document text cannot be typed, pasted, or deleted
+   * while filling — only field values can change.
+   */
+  protectTextInFillMode?: boolean;
   /** When true (default), after saving a fill field open the next field's editor. */
   autoAdvanceFillFields?: boolean;
   header?: {
@@ -516,6 +521,8 @@ export interface EditorDocument {
   blocks: EditorBlock[];
   pageSetup?: TemplatePageSetup;
   fieldMapping?: FieldMappingSpec;
+  /** Shared value lists / trees referenced by commonListId / commonTreeId. */
+  catalogs?: CatalogsInput;
   /** Populated during template+document merge for multipage PDF rendering. */
   repeatableSectionInstances?: Record<string, Array<Record<string, FieldValue | TableDocumentRows>>>;
   /** Resolved page plan for repeatable PDF rendering. */
@@ -539,6 +546,8 @@ export interface TemplateExport {
   blocks: EditorBlock[];
   pageSetup?: TemplatePageSetup;
   fieldMapping?: FieldMappingSpec;
+  /** Shared catalogs configured in Source → Catalog. */
+  catalogs?: CatalogsInput;
 }
 
 export interface FieldMappingSpec {
@@ -688,6 +697,13 @@ export interface CatalogProvider {
   resolveSchemaItems(schema: FieldSchema): ListItem[];
   resolveSchemaWithCode(schema: FieldSchema): boolean;
   resolveSchemaTree(schema: FieldSchema): TreeNode[];
+  getCatalogs(): CatalogsInput;
+  replaceCatalogs(catalogs?: CatalogsInput): void;
+  upsertList(id: string, entry: CatalogListEntry): void;
+  upsertTree(id: string, entry: CatalogTreeEntry): void;
+  removeList(id: string): boolean;
+  removeTree(id: string): boolean;
+  subscribe(listener: () => void): () => void;
 }
 
 export interface ImageUploadFileResult {
@@ -1042,6 +1058,9 @@ export class SchemaRegistry {
 
 export function createEditor(options: CreateEditorOptions): DocEditorInstance;
 export function createCatalogProvider(catalogs?: CatalogsInput): CatalogProvider;
+export function cloneCatalogsInput(catalogs?: CatalogsInput): CatalogsInput;
+export function hasCatalogEntries(catalogs?: CatalogsInput | null): boolean;
+export function allocateCatalogId(label: string, existingIds?: Iterable<string>): string;
 export function getRegistryFromConfig(config: EditorToolConfig): SchemaRegistry | null;
 export function getRegistryFromNode(node: Node | null): SchemaRegistry | null;
 
@@ -1371,6 +1390,10 @@ export function ensureSchemaForFieldProperties(
   },
 ): { fieldSchemas: Record<string, FieldSchema>; schema: FieldSchema | null };
 export function generateTableRowKey(existingRows?: TableRowInstance[]): string;
+export function migrateTableRowKeys(
+  blocks?: EditorBlock[],
+  fieldSchemas?: Record<string, FieldSchema>,
+): { fieldSchemas: Record<string, FieldSchema>; blocks: EditorBlock[] };
 export function resolveTableInstanceRows(
   segmentRows: TableRowInstance[] | undefined,
   tableSchema: TableFieldSchema,

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { before, describe, it } from 'node:test';
 import { parseHTML } from 'linkedom';
 import {
+  addTableRowToWrapper,
   addTableRowsFromText,
   buildTableElement,
   buildPreviewTableElement,
@@ -12,7 +13,12 @@ import {
   shouldShowTableRowActions,
 } from './table-field.js';
 import { SchemaRegistry } from '../registry/schema-registry.js';
-import { syncFillComputedFields, updateFieldToken, refreshTableCellTokens } from './inline-fields.js';
+import {
+  syncFillComputedFields,
+  updateFieldToken,
+  refreshTableCellTokens,
+  isTableCellDisplayPlaceholder,
+} from './inline-fields.js';
 
 before(() => {
   const { window } = parseHTML('<!DOCTYPE html><html><body></body></html>');
@@ -107,6 +113,54 @@ describe('table presentation options', () => {
   });
 });
 
+describe('table cell empty placeholder uses column field name', () => {
+  const tableId = 'adls_tables_undressing';
+  const fieldSchemas = {
+    [tableId]: {
+      type: 'table',
+      label: 'Undressing',
+      name: 'Undressing',
+      columns: [
+        {
+          key: 'undressing',
+          label: 'Undressing / Quitarse la ropa',
+          name: 'Undressing',
+        },
+        {
+          key: 'level',
+          label: 'Level of assistance/ Nivel de asis.',
+          name: 'Level',
+        },
+      ],
+      rows: [{ key: 'row1', label: '' }],
+    },
+    [`${tableId}_row1_undressing`]: {
+      type: 'text',
+      label: 'Undressing / Quitarse la ropa',
+      name: 'Undressing',
+    },
+    [`${tableId}_row1_level`]: {
+      type: 'choice',
+      label: 'Level of assistance/ Nivel de asis.',
+      name: 'Level',
+      items: [{ id: 'ind', label: 'Ind' }],
+    },
+  };
+
+  it('shows column field name (not header label) in empty cells', () => {
+    const table = buildTableElement(tableId, {}, {
+      designMode: true,
+      fieldSchemas,
+      tableRows: [{ key: 'row1', label: '' }],
+    });
+    const cells = [...table.querySelectorAll('.field-token--cell')];
+    assert.equal(cells.length, 2);
+    assert.equal(cells[0].textContent, 'Undressing');
+    assert.equal(cells[1].textContent, 'Level');
+    assert.equal(cells[1].dataset.placeholder, 'Level');
+  });
+});
+
 describe('table column widths', () => {
   const tableId = 'line_items';
   const columns = [
@@ -183,6 +237,206 @@ describe('table column widths', () => {
   });
 });
 
+describe('addTableRowToWrapper', () => {
+  function makeHygieneTable() {
+    const tableId = 'adsl_hygiene';
+    const rows = [
+      { key: 'row1', label: '' },
+      { key: 'row2', label: '' },
+      { key: 'row3', label: '' },
+    ];
+    const fieldSchemas = {
+      [tableId]: {
+        type: 'table',
+        label: 'Hygiene',
+        name: 'Hygiene',
+        columns: [
+          { key: 'name', label: 'Hygiene' },
+          { key: 'level', label: 'Level' },
+        ],
+        rows,
+      },
+      [`${tableId}_row1_name`]: { type: 'text', label: 'Hygiene' },
+      [`${tableId}_row1_level`]: { type: 'choice', label: 'Level' },
+      [`${tableId}_row2_name`]: { type: 'text', label: 'Hygiene' },
+      [`${tableId}_row2_level`]: { type: 'choice', label: 'Level' },
+      [`${tableId}_row3_name`]: { type: 'text', label: 'Hygiene' },
+      [`${tableId}_row3_level`]: { type: 'choice', label: 'Level' },
+    };
+    const registry = new SchemaRegistry({ fieldSchemas });
+    const wrapper = document.createElement('div');
+    wrapper.className = 'document-table';
+    wrapper.dataset.tableId = tableId;
+    syncTableRowsDataset(wrapper, rows);
+    const table = buildTableElement(tableId, {}, {
+      designMode: true,
+      getRegistry: () => registry,
+      tableRows: rows,
+    });
+    wrapper.appendChild(table);
+    return { tableId, wrapper, registry };
+  }
+
+  it('inserts a new row after the selected cell row', () => {
+    const { wrapper, registry } = makeHygieneTable();
+    const selected = wrapper.querySelector('.field-token--cell[data-row-key="row1"]');
+    assert.ok(selected);
+    selected.classList.add('field-token--selected');
+
+    const added = addTableRowToWrapper(wrapper, {
+      designMode: true,
+      getRegistry: () => registry,
+    });
+
+    assert.ok(added?.key);
+    assert.deepEqual(
+      readTableRowsFromDom(wrapper).map((row: any) => row.key),
+      ['row1', added.key, 'row2', 'row3'],
+    );
+    const domKeys = [...wrapper.querySelectorAll('.vision-table tbody tr')].map(
+      (tr: any) => tr.dataset.rowKey,
+    );
+    assert.deepEqual(domKeys, ['row1', added.key, 'row2', 'row3']);
+  });
+
+  it('appends at the bottom when no row is selected', () => {
+    const { wrapper, registry } = makeHygieneTable();
+
+    const added = addTableRowToWrapper(wrapper, {
+      designMode: true,
+      getRegistry: () => registry,
+    });
+
+    assert.ok(added?.key);
+    assert.deepEqual(
+      readTableRowsFromDom(wrapper).map((row: any) => row.key),
+      ['row1', 'row2', 'row3', added.key],
+    );
+  });
+
+  it('honors explicit afterRowKey over selection', () => {
+    const { wrapper, registry } = makeHygieneTable();
+    const selected = wrapper.querySelector('.field-token--cell[data-row-key="row1"]');
+    selected?.classList.add('field-token--selected');
+
+    const added = addTableRowToWrapper(
+      wrapper,
+      { designMode: true, getRegistry: () => registry },
+      { afterRowKey: 'row2' },
+    );
+
+    assert.deepEqual(
+      readTableRowsFromDom(wrapper).map((row: any) => row.key),
+      ['row1', 'row2', added.key, 'row3'],
+    );
+  });
+
+  it('seeds Default text from the cloned row schema into the new cell token', () => {
+    const tableId = 'adsl_hygiene';
+    const rows = [{ key: 'row1', label: '' }];
+    const defaultText = 'Tooth brushing / cepilla los dientes';
+    const fieldSchemas = {
+      [tableId]: {
+        type: 'table',
+        label: 'Hygiene',
+        name: 'Hygiene',
+        columns: [
+          { key: 'name', label: 'Name', name: 'Name' },
+          { key: 'level', label: 'Level', name: 'Level' },
+        ],
+        rows,
+      },
+      [`${tableId}_row1_name`]: {
+        type: 'text',
+        label: 'Name',
+        name: 'Name',
+        readonly: true,
+        defaultText,
+      },
+      [`${tableId}_row1_level`]: { type: 'choice', label: 'Level', name: 'Level' },
+    };
+    const registry = new SchemaRegistry();
+    registry.setFieldSchemas(fieldSchemas);
+    const wrapper = document.createElement('div');
+    wrapper.className = 'document-table';
+    wrapper.dataset.tableId = tableId;
+    syncTableRowsDataset(wrapper, rows);
+    wrapper.appendChild(
+      buildTableElement(
+        tableId,
+        { [`${tableId}_row1_name`]: defaultText },
+        {
+          designMode: true,
+          getRegistry: () => registry,
+          tableRows: rows,
+        },
+      ),
+    );
+
+    const added = addTableRowToWrapper(wrapper, {
+      designMode: true,
+      getRegistry: () => registry,
+    });
+    assert.ok(added?.key);
+
+    const newCellId = `${tableId}_${added.key}_name`;
+    assert.equal(registry.getFieldSchemas()[newCellId]?.defaultText, defaultText);
+    const token = wrapper.querySelector(`.field-token--cell[data-field-id="${newCellId}"]`);
+    assert.ok(token);
+    assert.equal(token.classList.contains('field-token--empty'), false);
+    assert.match(token.textContent ?? '', /Tooth brushing/);
+  });
+
+  it('keeps Default text that matches the column label instead of showing Name', () => {
+    const tableId = 'adsl_hygiene';
+    const rows = [{ key: 'row1', label: '' }];
+    const cellId = `${tableId}_row1_name`;
+    const fieldSchemas = {
+      [tableId]: {
+        type: 'table',
+        label: 'Hygiene',
+        name: 'Hygiene',
+        columns: [
+          { key: 'name', label: 'Hygiene', name: 'Name' },
+          { key: 'level', label: 'Level', name: 'Level' },
+        ],
+        rows,
+      },
+      [cellId]: {
+        type: 'text',
+        label: 'Hygiene',
+        name: 'Name',
+        readonly: true,
+        defaultText: 'Hygiene',
+      },
+      [`${tableId}_row1_level`]: { type: 'choice', label: 'Level', name: 'Level' },
+    };
+    const registry = new SchemaRegistry();
+    registry.setFieldSchemas(fieldSchemas);
+
+    assert.equal(
+      isTableCellDisplayPlaceholder('Hygiene', 'Hygiene', fieldSchemas[cellId]),
+      false,
+    );
+    assert.equal(isTableCellDisplayPlaceholder('Hygiene', 'Hygiene'), true);
+    assert.equal(isTableCellDisplayPlaceholder('Name', 'Name', fieldSchemas[cellId]), true);
+
+    const table = buildTableElement(
+      tableId,
+      { [cellId]: 'Hygiene' },
+      {
+        designMode: true,
+        getRegistry: () => registry,
+        tableRows: rows,
+      },
+    );
+    const token = table.querySelector(`.field-token--cell[data-field-id="${cellId}"]`);
+    assert.ok(token);
+    assert.equal(token.classList.contains('field-token--empty'), false);
+    assert.equal((token.textContent ?? '').trim(), 'Hygiene');
+  });
+});
+
 describe('addTableRowsFromText', () => {
   it('parses one label per non-empty line', () => {
     assert.deepEqual(parseTableRowLabelsText('OD\nOS\n\nOU\n'), ['OD', 'OS', 'OU']);
@@ -234,14 +488,14 @@ describe('addTableRowsFromText', () => {
     });
 
     assert.deepEqual(added, [
-      { key: 'ou', label: 'OU' },
-      { key: 'glasses', label: 'Glasses' },
+      { key: 'row1', label: 'OU' },
+      { key: 'row2', label: 'Glasses' },
     ]);
     assert.deepEqual(readTableRowsFromDom(wrapper), [
       { key: 'od', label: 'OD' },
       { key: 'os', label: 'OS' },
-      { key: 'ou', label: 'OU' },
-      { key: 'glasses', label: 'Glasses' },
+      { key: 'row1', label: 'OU' },
+      { key: 'row2', label: 'Glasses' },
     ]);
     assert.equal(wrapper.querySelectorAll('.vision-table tbody tr').length, 4);
     assert.match(wrapper.textContent ?? '', /OU/);

@@ -42,6 +42,8 @@ describe('createFieldFormModal', () => {
     assert.equal(form.overlay.hidden, false);
     assert.equal(form.header.textContent, 'Visited');
     assert.ok(form.modal.classList.contains('modal--movable'));
+    assert.ok(form.modal.classList.contains('modal--resizable'));
+    assert.ok(form.modal.querySelector('.modal__resize-handle'));
     assert.ok(form.modal.classList.contains('modal--moved'));
     assert.equal(form.modal.style.left, '140px');
     assert.equal(form.modal.style.top, '90px');

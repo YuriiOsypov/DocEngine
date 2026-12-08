@@ -13,6 +13,7 @@ let getFieldTokensForClipboard: any;
 let normalizeEditableLineStructure: any;
 let insertPlainTextAtCaret: any;
 let focusCaretAfter: any;
+let wireFieldTokenKeyboard: any;
 
 before(async () => {
   const { window } = parseHTML('<!DOCTYPE html><html><body></body></html>');
@@ -84,6 +85,9 @@ before(async () => {
 
   const selection = await import('./field-selection.js');
   getFieldTokensForClipboard = selection.getFieldTokensForClipboard;
+
+  const keyboard = await import('./field-keyboard.js');
+  wireFieldTokenKeyboard = keyboard.wireFieldTokenKeyboard;
 });
 
 function buildSectionBody() {
@@ -367,6 +371,58 @@ describe('insertPlainTextAtCaret', () => {
   });
 });
 
+describe('design-mode Backspace/Delete empty lines', () => {
+  it('detects caret after a br as line start and merges the br away', async () => {
+    const kb = await import('./field-keyboard.js');
+    const body = buildSectionBody();
+    body.appendChild(document.createTextNode('Goals'));
+    const lineBr = document.createElement('br');
+    const trailingBr = document.createElement('br');
+    body.appendChild(lineBr);
+    body.appendChild(trailingBr);
+
+    const range: any = {
+      collapsed: true,
+      startContainer: body,
+      startOffset: 2,
+      endContainer: body,
+      endOffset: 2,
+      commonAncestorContainer: body,
+    };
+
+    assert.equal(kb.isCaretAtLineStart(range, body), true);
+    assert.equal(kb.mergeLineBackwardAtCaret(body, range), true);
+    assert.equal(lineBr.isConnected, false, 'empty-line br should be removed');
+    assert.equal(trailingBr.isConnected, true);
+    assert.equal(body.textContent, 'Goals');
+  });
+
+  it('detects caret before a br as line end and merges the br away on Delete', async () => {
+    const kb = await import('./field-keyboard.js');
+    const body = buildSectionBody();
+    const text = document.createTextNode('Goals');
+    const lineBr = document.createElement('br');
+    const nextText = document.createTextNode('Metas');
+    body.appendChild(text);
+    body.appendChild(lineBr);
+    body.appendChild(nextText);
+
+    const range: any = {
+      collapsed: true,
+      startContainer: text,
+      startOffset: text.textContent.length,
+      endContainer: text,
+      endOffset: text.textContent.length,
+      commonAncestorContainer: body,
+    };
+
+    assert.equal(kb.isCaretAtLineEnd(range, body), true);
+    assert.equal(kb.mergeLineForwardAtCaret(body, range), true);
+    assert.equal(lineBr.isConnected, false, 'line-break after caret should be removed');
+    assert.equal(body.textContent, 'GoalsMetas');
+  });
+});
+
 describe('Enter mid-text line break caret', () => {
   function mockCollapsedRange(startContainer: any, startOffset: any) {
     return {
@@ -442,5 +498,59 @@ describe('Enter mid-text line break caret', () => {
     const sel = window.getSelection() as any;
     assert.equal(sel.getRangeAt(0).startContainer, text);
     assert.equal(sel.getRangeAt(0).startOffset, 1);
+  });
+});
+
+describe('protect text in fill mode', () => {
+  it('blocks typing and paste beforeinput when protectTextInFillMode is on', () => {
+    const body = buildSectionBody();
+    body.appendChild(document.createTextNode('Child name'));
+    const unwire = wireFieldTokenKeyboard(body, {
+      designMode: false,
+      protectTextInFillMode: true,
+    });
+
+    const typing = new (window as any).Event('beforeinput', { bubbles: true, cancelable: true });
+    (typing as any).inputType = 'insertText';
+    (typing as any).data = 'x';
+    let typingPrevented = false;
+    typing.preventDefault = () => {
+      typingPrevented = true;
+    };
+    body.dispatchEvent(typing);
+    assert.equal(typingPrevented, true);
+
+    const paste = new (window as any).Event('beforeinput', { bubbles: true, cancelable: true });
+    (paste as any).inputType = 'insertFromPaste';
+    let pastePrevented = false;
+    paste.preventDefault = () => {
+      pastePrevented = true;
+    };
+    body.dispatchEvent(paste);
+    assert.equal(pastePrevented, true);
+
+    unwire();
+  });
+
+  it('allows typing when protectTextInFillMode is off', () => {
+    const body = buildSectionBody();
+    body.appendChild(document.createTextNode('Child name'));
+    const unwire = wireFieldTokenKeyboard(body, {
+      designMode: false,
+      protectTextInFillMode: false,
+      protectFieldsInFillMode: true,
+    });
+
+    const typing = new (window as any).Event('beforeinput', { bubbles: true, cancelable: true });
+    (typing as any).inputType = 'insertText';
+    (typing as any).data = 'x';
+    let typingPrevented = false;
+    typing.preventDefault = () => {
+      typingPrevented = true;
+    };
+    body.dispatchEvent(typing);
+    assert.equal(typingPrevented, false);
+
+    unwire();
   });
 });

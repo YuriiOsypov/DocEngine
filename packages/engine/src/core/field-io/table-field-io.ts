@@ -15,6 +15,7 @@ type TableRow = Record<string, unknown>;
 type TableColumn = {
   key: string;
   label?: string;
+  name?: string;
   [key: string]: unknown;
 };
 
@@ -268,7 +269,12 @@ export function filterTableRowsWithContent(
   return (rows ?? []).filter((row) =>
     columns.some((col) => {
       const value = row?.[col.key];
-      if (isTableCellDisplayPlaceholder(value, col.label)) return false;
+      if (
+        isTableCellDisplayPlaceholder(value, col.name) ||
+        isTableCellDisplayPlaceholder(value, col.label)
+      ) {
+        return false;
+      }
       return !isFieldEmpty(value);
     }),
   );

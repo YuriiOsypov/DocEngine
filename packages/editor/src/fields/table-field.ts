@@ -4,11 +4,11 @@ import {
   cellFieldId,
   ensureCellSchemasForRows,
   generateTableRowKey,
-  labelToFieldKey,
   resolveTableInstanceRows,
   tagTableCellToken,
   isFieldEditableInFillMode,
   isSchemaReadonly,
+  resolveSchemaDefaultValue,
 } from '../core/field-schemas.js';
 import { evaluateComputedField } from '../core/computed-formula.js';
 import {
@@ -98,9 +98,13 @@ function resolveCellValue(cellId: any, fieldValues: any, fieldSchemas: any, bloc
   const filled = resolveValueOrFillDefault(schema, current, {
     designMode: !!options.designMode,
   });
-  const placeholderLabel = schema?.label ?? schema?.name;
+  const placeholderLabels = [schema?.name, schema?.label].filter(Boolean);
+  const isPlaceholderValue = (value: any) =>
+    placeholderLabels.some((label: any) =>
+      isTableCellDisplayPlaceholder(value, label, schema),
+    );
   const normalized =
-    typeof filled === 'string' && isTableCellDisplayPlaceholder(filled, placeholderLabel)
+    typeof filled === 'string' && isPlaceholderValue(filled)
       ? ''
       : filled;
   if (
@@ -112,7 +116,7 @@ function resolveCellValue(cellId: any, fieldValues: any, fieldSchemas: any, bloc
   } else if (
     fieldValues &&
     typeof current === 'string' &&
-    isTableCellDisplayPlaceholder(current, placeholderLabel)
+    isPlaceholderValue(current)
   ) {
     fieldValues[cellId] = '';
   }
@@ -215,8 +219,17 @@ export function readTableRowsFromDom(tableWrapper: any) {
 
 function tableCellHasContent(cellId: any, value: any, fieldSchemas: any, col: any) {
   const schema = fieldSchemas?.[cellId];
-  const label = schema?.label ?? col?.label;
-  if (isTableCellDisplayPlaceholder(value, label)) return false;
+  const placeholders = [
+    schema?.name,
+    schema?.label,
+    col?.name,
+    col?.label,
+  ].filter(Boolean);
+  if (
+    placeholders.some((label: any) => isTableCellDisplayPlaceholder(value, label, schema))
+  ) {
+    return false;
+  }
   return !isFieldEmpty(value, {
     htmlEditor: !!schema?.htmlEditor,
     repeaterSchema: schema?.type === 'child' ? schema : undefined,
@@ -229,7 +242,38 @@ function tableCellIsRequiredEmpty(cellId: any, value: any, fieldSchemas: any, co
   return !tableCellHasContent(cellId, value, fieldSchemas, col);
 }
 
-export function tableSegmentHasContent(tableFieldId: any, fieldValues: any, fieldSchemas: any, segmentRows: any) {
+/**
+ * ADLS-style tables store the task name in column 0 and the answer in later columns.
+ * When hide-empty is on, column 0 alone should not keep the row visible.
+ */
+export function isLeadingLabelDataColumn(tableSchema: any, colIndex: number) {
+  if (colIndex !== 0) return false;
+  const cols = tableSchema?.columns ?? [];
+  if (cols.length < 2) return false;
+  if (tableSchema?.showRowLabels === true) return false;
+  return true;
+}
+
+function tableRowHasHideEmptyValue(
+  rowCells: Array<{ cellId: any; value: any; col: any }>,
+  fieldSchemas: any,
+  tableSchema: any,
+) {
+  return rowCells.some((cell, index) => {
+    if (isLeadingLabelDataColumn(tableSchema, index)) return false;
+    const schema = fieldSchemas?.[cell.cellId];
+    if (schema?.readonly || cell.col?.readonly) return false;
+    return tableCellHasContent(cell.cellId, cell.value, fieldSchemas, cell.col);
+  });
+}
+
+export function tableSegmentHasContent(
+  tableFieldId: any,
+  fieldValues: any,
+  fieldSchemas: any,
+  segmentRows: any,
+  options: { hideEmptyValues?: boolean } = {},
+) {
   const tableSchema = getTableSchema(tableFieldId, { fieldSchemas });
   if (tableSchema?.type === 'pivotTable') {
     const value = fieldValues?.[tableFieldId];
@@ -241,12 +285,27 @@ export function tableSegmentHasContent(tableFieldId: any, fieldValues: any, fiel
       value.rows.length > 0
     );
   }
+  const hideEmpty = options.hideEmptyValues === true;
   const rows = resolveTableInstanceRows(segmentRows, tableSchema);
   for (const row of rows) {
-    for (const col of tableSchema.columns ?? []) {
+    const rowCells = (tableSchema.columns ?? []).map((col: any) => {
       const cellId = cellFieldId(tableFieldId, row.key, col.key);
       const value = resolveCellValue(cellId, fieldValues, fieldSchemas);
-      if (tableCellHasContent(cellId, value, fieldSchemas, col)) return true;
+      return { col, cellId, value };
+    });
+    if (hideEmpty) {
+      if (
+        tableRowHasHideEmptyValue(rowCells, fieldSchemas, tableSchema) ||
+        rowCells.some((cell: any) =>
+          tableCellIsRequiredEmpty(cell.cellId, cell.value, fieldSchemas, cell.col),
+        )
+      ) {
+        return true;
+      }
+      continue;
+    }
+    if (rowCells.some((cell: any) => tableCellHasContent(cell.cellId, cell.value, fieldSchemas, cell.col))) {
+      return true;
     }
   }
   return false;
@@ -584,8 +643,9 @@ export function refreshTableColumnHeaderInDom(tableFieldId: any, colKey: any, op
   const fieldSchemas =
     options.fieldSchemas ?? options.getRegistry?.()?.getFieldSchemas?.() ?? {};
   const tableSchema = getTableSchema(tableFieldId, { ...options, fieldSchemas });
-  const colIndex = (tableSchema.columns ?? []).findIndex((col: any) => col.key === colKey);
-  if (colIndex < 0) return;
+  const col = (tableSchema.columns ?? []).find((entry: any) => entry.key === colKey);
+  const colIndex = (tableSchema.columns ?? []).findIndex((entry: any) => entry.key === colKey);
+  if (colIndex < 0 || !col) return;
 
   const scope = root?.querySelector ? root : document;
   for (const wrapper of scope.querySelectorAll(`[data-table-id="${CSS.escape(tableFieldId)}"]`)) {
@@ -594,6 +654,11 @@ export function refreshTableColumnHeaderInDom(tableFieldId: any, colKey: any, op
       `.vision-table thead tr th:nth-child(${colIndex + 1 + (hasRowLabels ? 1 : 0)})`,
     );
     if (!th || th.classList.contains('vision-table__row-label-head')) continue;
+    const resizer = th.querySelector('.vision-table__col-resizer');
+    th.textContent = col.label ?? '';
+    if (resizer) th.appendChild(resizer);
+    th.dataset.colKey = String(col.key ?? '');
+    th.dataset.colIndex = String(colIndex);
     applyFieldDisplayStyle(
       th,
       resolveTableColumnDisplayStyle(
@@ -664,9 +729,11 @@ export function buildPreviewTableElement(tableFieldId: any, fieldValues: any, op
       rowCells.push({ col, cellId, value });
     }
 
-    const hasValue = rowCells.some((cell: any) =>
-      tableCellHasContent(cell.cellId, cell.value, fieldSchemas, cell.col),
-    );
+    const hasValue = !showEmptyRows
+      ? tableRowHasHideEmptyValue(rowCells, fieldSchemas, tableSchema)
+      : rowCells.some((cell: any) =>
+          tableCellHasContent(cell.cellId, cell.value, fieldSchemas, cell.col),
+        );
     const hasRequiredEmpty = rowCells.some((cell: any) =>
       tableCellIsRequiredEmpty(cell.cellId, cell.value, fieldSchemas, cell.col),
     );
@@ -692,7 +759,7 @@ export function buildPreviewTableElement(tableFieldId: any, fieldValues: any, op
         const span = createTableCellFieldToken(
           cellId,
           value,
-          col.label,
+          col.name ?? col.label,
           { ...previewContext, fieldSchemas, isTableCell: true },
           ['field-token--preview', 'field-token--cell'],
         );
@@ -737,13 +804,22 @@ function seedChildCellsForRow(
   for (const col of tableSchema.columns ?? []) {
     const cellId = cellFieldId(tableId, rowKey, col.key);
     const cellSchema = fieldSchemas?.[cellId];
-    if (cellSchema?.type === 'child') {
+    if (!cellSchema) continue;
+    if (cellSchema.type === 'child') {
       fieldValues[cellId] = createInlineRepeaterSeedValue(cellSchema);
+      continue;
+    }
+    // Design mode shows schema defaults via fieldValues; seed cloned Default text
+    // (and similar) so new rows match the template without a page reload.
+    if (!isFieldEmpty(fieldValues[cellId], { schema: cellSchema })) continue;
+    const defaultValue = resolveSchemaDefaultValue(cellSchema, { forTemplate: true });
+    if (!isFieldEmpty(defaultValue, { schema: cellSchema })) {
+      fieldValues[cellId] = defaultValue;
     }
   }
 }
 
-function rebuildVisionTableInWrapper(tableWrapper: any, rows: any, fieldValues: any, options: any = {}) {
+export function rebuildVisionTableInWrapper(tableWrapper: any, rows: any, fieldValues: any, options: any = {}) {
   const tableId = tableWrapper?.dataset.tableId;
   if (!tableId) return;
 
@@ -878,6 +954,29 @@ export function parseTableRowLabelsText(text: any) {
     .filter(Boolean);
 }
 
+/**
+ * Row to insert after: explicit `afterRowKey`, else design selection / fill focus in this table.
+ * Falls back to null (append at bottom) when nothing is selected.
+ */
+export function resolveTableRowInsertAfterKey(tableWrapper: any, rowSpec: any = {}) {
+  const explicit = String(rowSpec?.afterRowKey ?? '').trim();
+  if (explicit) return explicit;
+  if (!tableWrapper) return null;
+
+  const selected =
+    tableWrapper.querySelector('.field-token--cell.field-token--selected.field-token--column-anchor') ??
+    tableWrapper.querySelector('.field-token--cell.field-token--selected') ??
+    tableWrapper.querySelector('.field-token--cell.field-token--focused');
+  if (!selected) return null;
+
+  const fromToken = String(selected.dataset?.rowKey ?? '').trim();
+  if (fromToken) return fromToken;
+
+  const tr = selected.closest('tr[data-row-key]');
+  const fromRow = String(tr?.dataset?.rowKey ?? '').trim();
+  return fromRow || null;
+}
+
 export function addTableRowToWrapper(tableWrapper: any, options: any = {}, rowSpec: any = {}) {
   const tableId = tableWrapper?.dataset.tableId;
   if (!tableId) return null;
@@ -888,12 +987,17 @@ export function addTableRowToWrapper(tableWrapper: any, options: any = {}, rowSp
 
   const rows = readTableRowsFromDom(tableWrapper);
   const label = String(rowSpec?.label ?? '').trim();
-  const usedKeys = new Set(rows.map((row: any) => row.key));
   const newRow = {
-    key: label ? labelToFieldKey(label, usedKeys) : generateTableRowKey(rows),
+    key: generateTableRowKey(rows),
     label,
   };
-  rows.push(newRow);
+  const afterRowKey = resolveTableRowInsertAfterKey(tableWrapper, rowSpec);
+  const afterIndex = afterRowKey ? rows.findIndex((row: any) => row.key === afterRowKey) : -1;
+  if (afterIndex >= 0) {
+    rows.splice(afterIndex + 1, 0, newRow);
+  } else {
+    rows.push(newRow);
+  }
   syncTableRowsDataset(tableWrapper, rows);
 
   const registry = resolveRegistry(options);
@@ -913,14 +1017,21 @@ export function addTableRowToWrapper(tableWrapper: any, options: any = {}, rowSp
   const tbody = tableWrapper.querySelector('.vision-table tbody');
   if (!tbody) return newRow;
 
-  tbody.appendChild(
-    buildTableRowElement(newRow, tableId, tableSchema, fieldValues, {
-      ...options,
-      fieldValues,
-      tableContainer: tableWrapper.querySelector('.vision-table'),
-      includeRowLabels: shouldShowRowLabels(tableSchema, rows),
-    }),
-  );
+  const rowEl = buildTableRowElement(newRow, tableId, tableSchema, fieldValues, {
+    ...options,
+    fieldValues,
+    tableContainer: tableWrapper.querySelector('.vision-table'),
+    includeRowLabels: shouldShowRowLabels(tableSchema, rows),
+  });
+  const afterTr =
+    afterIndex >= 0 && afterRowKey
+      ? tbody.querySelector(`:scope > tr[data-row-key="${CSS.escape(afterRowKey)}"]`)
+      : null;
+  if (afterTr) {
+    afterTr.after(rowEl);
+  } else {
+    tbody.appendChild(rowEl);
+  }
   return newRow;
 }
 
@@ -951,13 +1062,14 @@ export function addTableRowsFromText(tableWrapper: any, text: any, options: any 
     tableSchema = nextSchema;
   }
 
-  const usedKeys = new Set(existingRows.map((row: any) => row.key));
-  const added = labels.map((label) => {
-    const key = labelToFieldKey(label, usedKeys);
-    usedKeys.add(key);
-    return { key, label };
-  });
-  const nextRows = [...existingRows, ...added];
+  /** @type {Array<{ key: string; label: string }>} */
+  const added = [];
+  const nextRows = [...existingRows];
+  for (const label of labels) {
+    const row = { key: generateTableRowKey(nextRows), label };
+    added.push(row);
+    nextRows.push(row);
+  }
   syncTableRowsDataset(tableWrapper, nextRows);
 
   /** @type {Record<string, import('../types.d.ts').FieldValue>} */

@@ -296,4 +296,85 @@ describe('migrateFieldIds', () => {
     assert.equal(migrated.blocks[0].data.segments[1].id, tableId);
     assert.equal(migrated.blocks[0].data.fieldValues[`${tableId}_row1_id`], '1');
   });
+
+  it('rewrites slug table row keys to row1, row2, …', () => {
+    const tableId = 'main_dressing';
+    const oldRow = 'shoes_on_ponerse_los_zapatos';
+    const blocks = [
+      {
+        type: 'documentSection',
+        data: {
+          label: 'Main',
+          name: 'Main',
+          segments: [
+            {
+              type: 'table',
+              id: tableId,
+              rows: [
+                { key: oldRow, label: 'Shoes on / ponerse los zapatos' },
+                { key: 'socks_on_ponerse_los_calcetines', label: 'Socks on' },
+              ],
+            },
+          ],
+          fieldValues: {
+            [`${tableId}_${oldRow}_name`]: 'Shoes on / ponerse los zapatos',
+            [`${tableId}_${oldRow}_level`]: 'Min A',
+          },
+        },
+      },
+    ];
+    const schemas = {
+      [tableId]: {
+        type: 'table',
+        name: 'Dressing',
+        label: 'Dressing',
+        columns: [
+          { key: 'name', label: 'name', name: 'name' },
+          { key: 'level', label: 'level', name: 'level' },
+        ],
+        rows: [
+          { key: oldRow, label: 'Shoes on / ponerse los zapatos' },
+          { key: 'socks_on_ponerse_los_calcetines', label: 'Socks on' },
+        ],
+      },
+      [`${tableId}_${oldRow}_name`]: {
+        type: 'text',
+        id: `${tableId}_${oldRow}_name`,
+        name: 'Shoes on / ponerse los zapatos',
+        defaultText: 'Shoes on / ponerse los zapatos',
+      },
+      [`${tableId}_${oldRow}_level`]: {
+        type: 'choice',
+        id: `${tableId}_${oldRow}_level`,
+        name: 'level',
+      },
+      [`${tableId}_socks_on_ponerse_los_calcetines_name`]: {
+        type: 'text',
+        name: 'Socks on',
+      },
+      [`${tableId}_socks_on_ponerse_los_calcetines_level`]: {
+        type: 'choice',
+        name: 'level',
+      },
+    };
+
+    const migrated = migrateFieldIds(blocks as any, schemas as any);
+    const table = migrated.fieldSchemas[tableId] as any;
+    assert.deepEqual(
+      table.rows.map((row: any) => row.key),
+      ['row1', 'row2'],
+    );
+    assert.equal(migrated.blocks[0].data.segments[0].rows[0].key, 'row1');
+    assert.ok(migrated.fieldSchemas[`${tableId}_row1_name`]);
+    assert.equal(
+      migrated.fieldSchemas[`${tableId}_row1_name`].id,
+      `${tableId}_row1_name`,
+    );
+    assert.equal(
+      migrated.blocks[0].data.fieldValues[`${tableId}_row1_name`],
+      'Shoes on / ponerse los zapatos',
+    );
+    assert.equal(migrated.blocks[0].data.fieldValues[`${tableId}_row1_level`], 'Min A');
+    assert.equal(migrated.fieldSchemas[`${tableId}_${oldRow}_name`], undefined);
+  });
 });

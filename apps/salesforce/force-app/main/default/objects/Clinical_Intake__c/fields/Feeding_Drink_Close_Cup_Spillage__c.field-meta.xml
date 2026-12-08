@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Feeding_Drink_Close_Cup_Spillage__c</fullName>
+    <description>Feeding Drink Close Cup Spillage</description>
+    <label>Feeding Drink Close Cup Spillage</label>
+    <required>false</required>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>Minimal</fullName>
+                <default>false</default>
+                <label>Minimal</label>
+            </value>
+            <value>
+                <fullName>Moderate</fullName>
+                <default>false</default>
+                <label>Moderate</label>
+            </value>
+            <value>
+                <fullName>Maximal</fullName>
+                <default>false</default>
+                <label>Maximal</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

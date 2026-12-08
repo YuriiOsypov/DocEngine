@@ -4,11 +4,15 @@ import { parseHTML } from 'linkedom';
 import { createSchemaEditorController } from './schema-editor-controller.js';
 
 function installDom() {
-  const { document } = parseHTML('<!DOCTYPE html><html><body></body></html>');
+  const { document, window } = parseHTML('<!DOCTYPE html><html><body></body></html>');
+  (window as any).requestAnimationFrame = (cb: FrameRequestCallback) =>
+    setTimeout(() => cb(Date.now()), 0) as unknown as number;
   globalThis.document = document;
-  globalThis.window = { document } as any;
-  globalThis.HTMLElement = document.defaultView.HTMLElement;
-  globalThis.Event = document.defaultView.Event;
+  globalThis.window = window as any;
+  globalThis.HTMLElement = window.HTMLElement;
+  globalThis.Element = window.Element;
+  globalThis.Event = window.Event;
+  globalThis.requestAnimationFrame = (window as any).requestAnimationFrame;
   return document;
 }
 
@@ -48,6 +52,66 @@ describe('schema-editor-controller allowManualEdit', () => {
     const result = controller.trySave();
     assert.ok(result);
     assert.equal('allowManualEdit' in result.schema, false);
+  });
+
+  it('persists manual list options after Edit options modal OK', async () => {
+    installDom();
+    const { getSchemaItemsDesignerModal } = await import('./schema-items-designer-modal.js');
+    const modal = getSchemaItemsDesignerModal();
+    const originalOpen = modal.open.bind(modal);
+    modal.open = async () => ({
+      items: [
+        { id: 'mild_leve', label: 'mild/leve' },
+        { id: 'moderate_moderado', label: 'moderate/moderado' },
+        { id: 'severe_severo', label: 'severe/severo' },
+      ],
+    });
+
+    try {
+      const body = document.createElement('div');
+      document.body.appendChild(body);
+
+      let persistedSchema: any = null;
+      const controller = createSchemaEditorController({
+        body,
+        onPersistRequest: async () => {
+          persistedSchema = controller.trySave()?.schema ?? null;
+        },
+      });
+
+      const schema = {
+        type: 'list',
+        name: 'Intensity',
+        label: 'Intensity',
+        multi: true,
+        itemLayout: 'inline',
+        itemPrefix: '',
+        items: [{ id: 'item1', label: 'Option 1' }],
+        defaultValue: [],
+      };
+
+      controller.load('tantrums_intensity', schema, {
+        sectionName: 'Emotional history',
+        blocks: [],
+        fieldSchemas: { tantrums_intensity: schema },
+      });
+
+      const editBtn = body.querySelector('.schema-designer-launch .btn') as HTMLButtonElement;
+      assert.ok(editBtn);
+      editBtn.click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      assert.ok(body.textContent?.includes('3 options'));
+      assert.ok(persistedSchema);
+      assert.equal(persistedSchema.items?.length, 3);
+      assert.deepEqual(
+        persistedSchema.items.map((item: any) => item.label),
+        ['mild/leve', 'moderate/moderado', 'severe/severo'],
+      );
+    } finally {
+      modal.open = originalOpen;
+    }
   });
 });
 

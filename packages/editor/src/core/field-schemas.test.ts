@@ -11,6 +11,7 @@ import {
   findColumnDisplayStyle,
   ensureCellSchemasForRows,
   buildRepeaterInstancesFromLabels,
+  syncColumnReadonlySettings,
   isSchemaReadonly,
   isTableCellInheritedReadonly,
   isFieldEditableInFillMode,
@@ -502,6 +503,71 @@ describe('ensureSchemaForFieldProperties', () => {
     assert.ok(result.schema);
     assert.equal(result.schema.type, 'integer');
     assert.equal(result.schema.label, 'id');
+  });
+});
+
+describe('syncColumnReadonlySettings', () => {
+  it('copies readonly to every cell in the same column', () => {
+    const tableId = 'main_undressing';
+    const row1 = cellFieldId(tableId, 'row1', 'name');
+    const row2 = cellFieldId(tableId, 'row2', 'name');
+    const row3 = cellFieldId(tableId, 'row3', 'name');
+    const level = cellFieldId(tableId, 'row1', 'level');
+    const schemas = {
+      [tableId]: {
+        type: 'table',
+        name: 'Undressing',
+        label: 'Undressing',
+        columns: [
+          { key: 'name', label: 'name' },
+          { key: 'level', label: 'level' },
+        ],
+        rows: [
+          { key: 'row1', label: '' },
+          { key: 'row2', label: '' },
+          { key: 'row3', label: '' },
+        ],
+      },
+      [row1]: { type: 'text', name: 'name', label: 'name' },
+      [row2]: { type: 'text', name: 'name', label: 'name' },
+      [row3]: { type: 'text', name: 'name', label: 'name' },
+      [level]: { type: 'choice', name: 'level', label: 'level' },
+    };
+
+    const next = syncColumnReadonlySettings(
+      row1,
+      { ...schemas[row1], readonly: true },
+      schemas,
+    );
+
+    assert.equal(next[row1].readonly, true);
+    assert.equal(next[row2].readonly, true);
+    assert.equal(next[row3].readonly, true);
+    assert.equal(next[level].readonly, undefined);
+  });
+
+  it('clears readonly across the column when turned off', () => {
+    const tableId = 'main_undressing';
+    const row1 = cellFieldId(tableId, 'row1', 'name');
+    const row2 = cellFieldId(tableId, 'row2', 'name');
+    const schemas = {
+      [tableId]: {
+        type: 'table',
+        name: 'Undressing',
+        label: 'Undressing',
+        columns: [{ key: 'name', label: 'name' }],
+        rows: [
+          { key: 'row1', label: '' },
+          { key: 'row2', label: '' },
+        ],
+      },
+      [row1]: { type: 'text', name: 'name', label: 'name', readonly: true },
+      [row2]: { type: 'text', name: 'name', label: 'name', readonly: true },
+    };
+
+    const next = syncColumnReadonlySettings(row1, { type: 'text', name: 'name', label: 'name' }, schemas);
+    assert.equal('readonly' in next[row1], false);
+    assert.equal('readonly' in next[row2], false);
   });
 });
 

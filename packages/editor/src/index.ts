@@ -126,6 +126,7 @@ export {
   ensureCellSchemasForRows,
   ensureSchemaForFieldProperties,
   generateTableRowKey,
+  migrateTableRowKeys,
   resolveTableInstanceRows,
   labelToFieldKey,
   buildTableColumnsFromLabels,
@@ -141,6 +142,9 @@ export {
   parseCellFieldId,
   isCellFieldId,
   listColumnCellFieldIds,
+  syncColumnListSourceSettings,
+  syncColumnReadonlySettings,
+  syncColumnCellSettings,
   tagTableCellToken,
   isSchemaRequired,
   isSchemaReadonly,
@@ -190,7 +194,12 @@ export {
 } from './core/formula-field-index.js';
 
 export { SchemaRegistry } from './registry/schema-registry.js';
-export { createCatalogProvider } from './catalog/catalog-provider.js';
+export {
+  allocateCatalogId,
+  cloneCatalogsInput,
+  createCatalogProvider,
+  hasCatalogEntries,
+} from './catalog/catalog-provider.js';
 export { getRegistryFromConfig, getRegistryFromNode } from './registry/registry-context.js';
 export { FIELD_TYPES, getFieldTypes } from './design/field-palette.js';
 export {
@@ -235,6 +244,7 @@ export {
 export {
   getTableSchema,
   buildPreviewTableElement,
+  isLeadingLabelDataColumn,
   tableSegmentHasContent,
   tableSegmentHasRequiredEmpty,
 } from './fields/table-field.js';

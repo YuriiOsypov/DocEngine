@@ -1,0 +1,401 @@
+{
+  "object": "Clinical_Intake__c",
+  "fieldCount": 75,
+  "fields": [
+    {
+      "api": "Form_Id__c",
+      "label": "Form Id",
+      "type": "Text"
+    },
+    {
+      "api": "Template_Id__c",
+      "label": "Template Id",
+      "type": "Text"
+    },
+    {
+      "api": "Submission_Id__c",
+      "label": "Submission Id",
+      "type": "Text"
+    },
+    {
+      "api": "Submitted_At__c",
+      "label": "Submitted At",
+      "type": "Date"
+    },
+    {
+      "api": "Payload_JSON__c",
+      "label": "Payload JSON",
+      "type": "LongTextArea"
+    },
+    {
+      "api": "Child_Name__c",
+      "label": "Child Name",
+      "type": "Text"
+    },
+    {
+      "api": "Assessment_Date__c",
+      "label": "Assessment Date",
+      "type": "Date"
+    },
+    {
+      "api": "Person_Providing_Info__c",
+      "label": "Person Providing Info",
+      "type": "Text"
+    },
+    {
+      "api": "Allergies__c",
+      "label": "Allergies",
+      "type": "LongTextArea"
+    },
+    {
+      "api": "Current_Medications__c",
+      "label": "Current Medications",
+      "type": "LongTextArea"
+    },
+    {
+      "api": "Therapies_Past__c",
+      "label": "Therapies Past",
+      "type": "LongTextArea"
+    },
+    {
+      "api": "Therapies_Current__c",
+      "label": "Therapies Current",
+      "type": "LongTextArea"
+    },
+    {
+      "api": "School__c",
+      "label": "School and Current Grade",
+      "type": "Text"
+    },
+    {
+      "api": "Concerns__c",
+      "label": "Concerns",
+      "type": "LongTextArea"
+    },
+    {
+      "api": "Goals__c",
+      "label": "Goals",
+      "type": "LongTextArea"
+    },
+    {
+      "api": "Undressing_Shoes_off__c",
+      "label": "Undressing: Shoes off",
+      "type": "Picklist"
+    },
+    {
+      "api": "Undressing_Socks_off__c",
+      "label": "Undressing: Socks off",
+      "type": "Picklist"
+    },
+    {
+      "api": "Undressing_Shift_off_pull_over__c",
+      "label": "Undressing: Shift off pull over",
+      "type": "Picklist"
+    },
+    {
+      "api": "Undressing_Shirt_off_front_opening_af__c",
+      "label": "Undressing: Shirt off front opening after unbuttoning",
+      "type": "Picklist"
+    },
+    {
+      "api": "Undressing_Pants_off__c",
+      "label": "Undressing: Pants off",
+      "type": "Picklist"
+    },
+    {
+      "api": "Undressing_Coat_off__c",
+      "label": "Undressing: Coat off",
+      "type": "Picklist"
+    },
+    {
+      "api": "Dressing_Shoes_on__c",
+      "label": "Dressing: Shoes on",
+      "type": "Picklist"
+    },
+    {
+      "api": "Dressing_Socks_on__c",
+      "label": "Dressing: Socks on",
+      "type": "Picklist"
+    },
+    {
+      "api": "Dressing_Shirt_on_pull_over__c",
+      "label": "Dressing: Shirt on pull over",
+      "type": "Picklist"
+    },
+    {
+      "api": "Dressing_Shirt_on_front_opening_no_bu__c",
+      "label": "Dressing: Shirt on front opening no buttons included",
+      "type": "Picklist"
+    },
+    {
+      "api": "Dressing_Pants_on__c",
+      "label": "Dressing: Pants on",
+      "type": "Picklist"
+    },
+    {
+      "api": "Dressing_Coat_on__c",
+      "label": "Dressing: Coat on",
+      "type": "Picklist"
+    },
+    {
+      "api": "Dressing_Ties_shoes__c",
+      "label": "Dressing: Ties shoes",
+      "type": "Picklist"
+    },
+    {
+      "api": "Fasteners_Open_buttons__c",
+      "label": "Fasteners: Open buttons",
+      "type": "Picklist"
+    },
+    {
+      "api": "Fasteners_Close_buttons__c",
+      "label": "Fasteners: Close buttons",
+      "type": "Picklist"
+    },
+    {
+      "api": "Fasteners_Open_snaps__c",
+      "label": "Fasteners: Open snaps",
+      "type": "Picklist"
+    },
+    {
+      "api": "Fasteners_Close_snaps__c",
+      "label": "Fasteners: Close snaps",
+      "type": "Picklist"
+    },
+    {
+      "api": "Fasteners_Zip_up_down__c",
+      "label": "Fasteners: Zip up down",
+      "type": "Picklist"
+    },
+    {
+      "api": "Fasteners_Engage_zipper__c",
+      "label": "Fasteners: Engage zipper",
+      "type": "Picklist"
+    },
+    {
+      "api": "Feeding_Finger_Foods_Level__c",
+      "label": "Feeding Finger Foods Level",
+      "type": "Picklist"
+    },
+    {
+      "api": "Feeding_Finger_Foods_Spillage__c",
+      "label": "Feeding Finger Foods Spillage",
+      "type": "Picklist"
+    },
+    {
+      "api": "Feeding_Uses_Spoon_Level__c",
+      "label": "Feeding Uses Spoon Level",
+      "type": "Picklist"
+    },
+    {
+      "api": "Feeding_Uses_Spoon_Spillage__c",
+      "label": "Feeding Uses Spoon Spillage",
+      "type": "Picklist"
+    },
+    {
+      "api": "Feeding_Uses_Fork_Level__c",
+      "label": "Feeding Uses Fork Level",
+      "type": "Picklist"
+    },
+    {
+      "api": "Feeding_Uses_Fork_Spillage__c",
+      "label": "Feeding Uses Fork Spillage",
+      "type": "Picklist"
+    },
+    {
+      "api": "Feeding_Drink_Open_Cup_Level__c",
+      "label": "Feeding Drink Open Cup Level",
+      "type": "Picklist"
+    },
+    {
+      "api": "Feeding_Drink_Open_Cup_Spillage__c",
+      "label": "Feeding Drink Open Cup Spillage",
+      "type": "Picklist"
+    },
+    {
+      "api": "Feeding_Drink_Close_Cup_Level__c",
+      "label": "Feeding Drink Close Cup Level",
+      "type": "Picklist"
+    },
+    {
+      "api": "Feeding_Drink_Close_Cup_Spillage__c",
+      "label": "Feeding Drink Close Cup Spillage",
+      "type": "Picklist"
+    },
+    {
+      "api": "Feeding_Drink_From_Straw_Level__c",
+      "label": "Feeding Drink From Straw Level",
+      "type": "Picklist"
+    },
+    {
+      "api": "Feeding_Drink_From_Straw_Spillage__c",
+      "label": "Feeding Drink From Straw Spillage",
+      "type": "Picklist"
+    },
+    {
+      "api": "Feeding_Spreads_Cuts_Knife_Level__c",
+      "label": "Feeding Spreads & Cuts With Knife Level",
+      "type": "Picklist"
+    },
+    {
+      "api": "Feeding_Spreads_Cuts_Knife_Spillage__c",
+      "label": "Feeding Spreads & Cuts With Knife Spillage",
+      "type": "Picklist"
+    },
+    {
+      "api": "Toileting_Initiates_toileting__c",
+      "label": "Toileting: Initiates toileting",
+      "type": "Picklist"
+    },
+    {
+      "api": "Toileting_Manages_clothing__c",
+      "label": "Toileting: Manages clothing",
+      "type": "Picklist"
+    },
+    {
+      "api": "Toileting_Wipes_self__c",
+      "label": "Toileting: Wipes self",
+      "type": "Picklist"
+    },
+    {
+      "api": "Toileting_Hand_washing__c",
+      "label": "Toileting: Hand washing",
+      "type": "Picklist"
+    },
+    {
+      "api": "Toileting_Sequencing_task__c",
+      "label": "Toileting: Sequencing task",
+      "type": "Picklist"
+    },
+    {
+      "api": "Toileting_Bathroom_mobility__c",
+      "label": "Toileting: Bathroom mobility",
+      "type": "Picklist"
+    },
+    {
+      "api": "Hygiene_Hygiene__c",
+      "label": "Hygiene: Hygiene",
+      "type": "Picklist"
+    },
+    {
+      "api": "Hygiene_Tooth_brushing__c",
+      "label": "Hygiene: Tooth brushing",
+      "type": "Picklist"
+    },
+    {
+      "api": "Hygiene_Bathing__c",
+      "label": "Hygiene: Bathing",
+      "type": "Picklist"
+    },
+    {
+      "api": "Hygiene_Washing_brush_hair__c",
+      "label": "Hygiene: Washing brush hair",
+      "type": "Picklist"
+    },
+    {
+      "api": "Hygiene_Apply_deodorant__c",
+      "label": "Hygiene: Apply deodorant",
+      "type": "Picklist"
+    },
+    {
+      "api": "Emotional_Cooperation__c",
+      "label": "Emotional: Cooperation",
+      "type": "Picklist"
+    },
+    {
+      "api": "Emotional_Motivation__c",
+      "label": "Emotional: Motivation",
+      "type": "Picklist"
+    },
+    {
+      "api": "Emotional_Frustration_level__c",
+      "label": "Emotional: Frustration level",
+      "type": "Picklist"
+    },
+    {
+      "api": "Emotional_Impulsivity__c",
+      "label": "Emotional: Impulsivity",
+      "type": "Picklist"
+    },
+    {
+      "api": "Emotional_Response_to_limit_setting__c",
+      "label": "Emotional: Response to limit setting",
+      "type": "Picklist"
+    },
+    {
+      "api": "Emotional_Safety_awareness__c",
+      "label": "Emotional: Safety awareness",
+      "type": "Picklist"
+    },
+    {
+      "api": "Emotional_Coping_skills__c",
+      "label": "Emotional: Coping skills",
+      "type": "Picklist"
+    },
+    {
+      "api": "Emotional_Tolerance_for_change__c",
+      "label": "Emotional: Tolerance for change",
+      "type": "Picklist"
+    },
+    {
+      "api": "Emotional_Self_esteem__c",
+      "label": "Emotional: Self esteem",
+      "type": "Picklist"
+    },
+    {
+      "api": "Emotional_Separates_from_parent__c",
+      "label": "Emotional: Separates from parent",
+      "type": "Picklist"
+    },
+    {
+      "api": "Tantrum_Frequency__c",
+      "label": "Tantrum Frequency",
+      "type": "MultiselectPicklist"
+    },
+    {
+      "api": "Tantrum_Intensity__c",
+      "label": "Tantrum Intensity",
+      "type": "MultiselectPicklist"
+    },
+    {
+      "api": "Meltdowns_Per_Day__c",
+      "label": "Meltdowns Per Day",
+      "type": "Number"
+    },
+    {
+      "api": "Meltdowns_Per_Week__c",
+      "label": "Meltdowns Per Week",
+      "type": "Number"
+    },
+    {
+      "api": "Aggression_Verbally__c",
+      "label": "Aggression Verbally",
+      "type": "LongTextArea"
+    },
+    {
+      "api": "Aggression_Physically__c",
+      "label": "Aggression Physically",
+      "type": "LongTextArea"
+    }
+  ],
+  "feedingRule": "For adsl_feeding rows: English Name → Feeding_{Slug}_Level__c and Feeding_{Slug}_Spillage__c",
+  "valueMaps": {
+    "assistance_level": {
+      "ind": "Ind",
+      "min_a": "Min A",
+      "mod_a": "Mod A",
+      "max_a": "Max A",
+      "dep": "Dep."
+    },
+    "spillage": {
+      "item_1": "Minimal",
+      "item_2": "Moderate",
+      "item_3": "Maximal"
+    },
+    "emotional_rating": {
+      "good_buena": "Good",
+      "fair_regular": "Fair",
+      "poor_mala": "Poor"
+    }
+  }
+}

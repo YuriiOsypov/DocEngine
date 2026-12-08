@@ -11,6 +11,7 @@ export function createTextModal({ parent = null }: { parent?: HTMLElement | null
     parent?: HTMLElement | null;
   }>({
     parent,
+    modalClass: 'modal--text',
     bodyHtml: `<textarea class="modal__textarea" rows="5" placeholder="Enter text..."></textarea>`,
     focusSelector: '.modal__textarea',
     submitOnEnter: false,

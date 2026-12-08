@@ -96,7 +96,7 @@ export function createSchemaEditorController({
           mode,
           ...getOpenPayload(),
         });
-        onApply(result);
+        await onApply(result);
         refreshSummary();
       } catch {
         // cancelled
@@ -228,8 +228,13 @@ export function createSchemaEditorController({
             : 'No tree nodes yet.';
         },
         getOpenPayload: () => ({ tree: manualTreeNodes }),
-        onApply: (result: any) => {
+        onApply: async (result: any) => {
           manualTreeNodes = normalizeTreeNodes(result.tree ?? []);
+          if (currentSchema) {
+            currentSchema = { ...currentSchema, tree: manualTreeNodes };
+            delete currentSchema.commonTreeId;
+          }
+          await onPersistRequest?.();
         },
       });
     }
@@ -415,8 +420,14 @@ export function createSchemaEditorController({
             : 'No options yet.';
         },
         getOpenPayload: () => ({ items: manualListItems }),
-        onApply: (result: any) => {
+        onApply: async (result: any) => {
           manualListItems = normalizeListItems(result.items ?? []);
+          if (currentSchema) {
+            currentSchema = { ...currentSchema, items: manualListItems };
+            delete currentSchema.commonListId;
+            delete currentSchema.listSource;
+          }
+          await onPersistRequest?.();
         },
       });
     }

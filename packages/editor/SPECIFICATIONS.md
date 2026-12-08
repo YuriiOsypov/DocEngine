@@ -352,6 +352,8 @@ interface TemplateExport {
   pageSetup?: TemplatePageSetup;
   /** Optional payload→template mapping (see §18). */
   fieldMapping?: FieldMappingSpec;
+  /** Shared catalogs from Source → Catalog (commonListId / commonTreeId). */
+  catalogs?: CatalogsInput;
 }
 ```
 
@@ -913,12 +915,21 @@ interface CatalogTreeEntry {
 
 **Factory:** `createCatalogProvider(catalogs: CatalogsInput): CatalogProvider`
 
+Designer Source → **Catalog** edits catalogs in memory; non-empty catalogs are persisted on `TemplateExport.catalogs` / `EditorDocument.catalogs`.
+
 ### 6.1 `CatalogProvider` interface
 
 ```ts
 interface CatalogProvider {
   getList(id: string): CatalogListEntry | null;
   getTree(id: string): CatalogTreeEntry | null;
+  getCatalogs(): CatalogsInput;
+  replaceCatalogs(catalogs?: CatalogsInput): void;
+  upsertList(id: string, entry: CatalogListEntry): void;
+  upsertTree(id: string, entry: CatalogTreeEntry): void;
+  removeList(id: string): boolean;
+  removeTree(id: string): boolean;
+  subscribe(listener: () => void): () => void;
   listIds(): { lists: string[]; trees: string[] };
   listCommonValueLists(): Array<{ id: string; label: string; itemCount: number; withCode: boolean }>;
   listCommonValueTrees(): Array<{ id: string; label: string; nodeCount: number; rootLabels: string[] }>;

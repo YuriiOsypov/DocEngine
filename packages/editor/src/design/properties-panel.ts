@@ -257,11 +257,15 @@ export function createPropertiesPanel({
     <section class="properties-panel__card">
       <h3 class="properties-panel__card-title">
         <span>Fill mode</span>
-        ${infoTipHtml('Protect fields blocks Backspace, Delete, area selection delete, and Cut from removing field placeholders while filling. Advance opens the next field editor after OK / Ctrl+Enter.')}
+        ${infoTipHtml('Protect fields blocks Backspace, Delete, area selection delete, and Cut from removing field placeholders while filling. Protect text blocks typing, paste, and deleting static document text so only field values can change. Advance opens the next field editor after OK / Ctrl+Enter.')}
       </h3>
       <label class="schema-form__row schema-form__row--checkbox">
         <input type="checkbox" data-field="page-protect-fields" />
         <span>Protect fields in fill mode</span>
+      </label>
+      <label class="schema-form__row schema-form__row--checkbox">
+        <input type="checkbox" data-field="page-protect-text" />
+        <span>Protect text in fill mode</span>
       </label>
       <label class="schema-form__row schema-form__row--checkbox">
         <input type="checkbox" data-field="page-auto-advance-fields" />
@@ -605,6 +609,8 @@ export function createPropertiesPanel({
         !!pageSetup.footer?.showPageNumbers;
       documentWrap.querySelector('[data-field="page-protect-fields"]').checked =
         pageSetup.protectFieldsInFillMode !== false;
+      documentWrap.querySelector('[data-field="page-protect-text"]').checked =
+        pageSetup.protectTextInFillMode !== false;
       documentWrap.querySelector('[data-field="page-auto-advance-fields"]').checked =
         pageSetup.autoAdvanceFillFields !== false;
       // Show resolved defaults (Inter / 16px / #000, highlight blue, etc.), not blank overrides.
@@ -694,6 +700,8 @@ export function createPropertiesPanel({
       const showPageNumbers = !!documentWrap.querySelector('[data-field="page-footer-numbers"]')?.checked;
       const protectFieldsInFillMode =
         !!documentWrap.querySelector('[data-field="page-protect-fields"]')?.checked;
+      const protectTextInFillMode =
+        !!documentWrap.querySelector('[data-field="page-protect-text"]')?.checked;
       const autoAdvanceFillFields =
         !!documentWrap.querySelector('[data-field="page-auto-advance-fields"]')?.checked;
 
@@ -709,6 +717,7 @@ export function createPropertiesPanel({
             ? 'landscape'
             : 'portrait',
         protectFieldsInFillMode,
+        protectTextInFillMode,
         autoAdvanceFillFields,
       };
       if (format === 'custom') {
@@ -784,8 +793,15 @@ export function createPropertiesPanel({
     const run = () => {
       persistTimer = null;
       if (epoch !== persistEpoch) return;
-      const task = Promise.resolve()
-        .then(() => persistCurrent())
+      // Single-flight: queue behind an in-flight persist so change+focusout
+      // (and rename remounts) cannot run two overlapping saves.
+      const previous = persistInFlight;
+      const task = Promise.resolve(previous)
+        .catch(() => {})
+        .then(() => {
+          if (epoch !== persistEpoch) return false;
+          return persistCurrent();
+        })
         .catch(() => {})
         .finally(() => {
           if (persistInFlight === task) persistInFlight = null;
@@ -801,7 +817,30 @@ export function createPropertiesPanel({
   }
 
   function wireAutoPersist(panel: HTMLElement, options: { textOnBlur?: boolean } = {}) {
-    panel.addEventListener('change', () => schedulePersist(true));
+    // Text inputs fire both `change` and `focusout` on blur. Deduplicate so a
+    // section rename (which remounts EditorJS) is not started twice.
+    let textPersistQueued = false;
+    const queueTextPersist = () => {
+      if (textPersistQueued) return;
+      textPersistQueued = true;
+      schedulePersist(true);
+      queueMicrotask(() => {
+        textPersistQueued = false;
+      });
+    };
+
+    panel.addEventListener('change', (e: any) => {
+      if (
+        options.textOnBlur &&
+        e.target?.matches?.(
+          'input[type="text"], input[type="number"], input:not([type]), textarea',
+        )
+      ) {
+        queueTextPersist();
+        return;
+      }
+      schedulePersist(true);
+    });
     if (options.textOnBlur) {
       panel.addEventListener('focusout', (e: any) => {
         const target = e.target;
@@ -818,7 +857,7 @@ export function createPropertiesPanel({
         if (next && panel.contains(next) && (next as Element).closest?.('.formula-field-picker')) {
           return;
         }
-        schedulePersist(true);
+        queueTextPersist();
       });
     } else {
       panel.addEventListener('input', () => schedulePersist(false));

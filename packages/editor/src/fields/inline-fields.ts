@@ -278,6 +278,15 @@ function resolveFieldDef(fieldId: any, context: any) {
 
 export function getFieldDisplayLabel(fieldId: any, placeholder: any, context: any) {
   const def = resolveFieldDef(fieldId, context);
+  // Table cells: prefer the caller placeholder (`col.name ?? col.label`) and
+  // schema.name over the long column header label used as schema.label.
+  if (context?.isTableCell) {
+    const schema =
+      registryFrom(context)?.getFieldSchemas()?.[fieldId] ??
+      context?.fieldSchemas?.[fieldId];
+    const name = placeholder || schema?.name || def?.label || fieldId;
+    return String(name).trim() || fieldId;
+  }
   const label = def?.label || placeholder || fieldId;
   return String(label).trim() || fieldId;
 }
@@ -542,10 +551,29 @@ export function createFieldToken(fieldId: any, value: any, placeholder: any, con
 /** Built-in default table column labels: "Column 1", "Column 2", … */
 const DEFAULT_COLUMN_LABEL_RE = /^Column \d+$/i;
 
-export function isTableCellDisplayPlaceholder(value: any, label: any) {
+/**
+ * True when a table-cell string is only a column placeholder, not real content.
+ * Values that equal an intentional template default (Default text, etc.) are kept
+ * even when they match the column label/name — e.g. readonly cell defaultText "Hygiene"
+ * on a column also labeled "Hygiene".
+ */
+export function isTableCellDisplayPlaceholder(value: any, label: any, schema?: any) {
   if (value == null || value === '') return true;
   if (typeof value !== 'string') return false;
   const trimmed = value.trim();
+  if (!trimmed) return true;
+
+  if (schema) {
+    const templateDefault = resolveSchemaDefaultValue(schema, { forTemplate: true });
+    if (
+      typeof templateDefault === 'string' &&
+      templateDefault.trim() !== '' &&
+      trimmed === templateDefault.trim()
+    ) {
+      return false;
+    }
+  }
+
   const normalized = String(label ?? '').trim();
   if (normalized && trimmed === normalized) return true;
   // After renaming default columns, "Column 1" can stick as a stored value while
@@ -554,14 +582,18 @@ export function isTableCellDisplayPlaceholder(value: any, label: any) {
   return false;
 }
 
-function isTableCellPlaceholderValue(token: any, value: any, placeholder: any) {
+function isTableCellPlaceholderValue(token: any, value: any, placeholder: any, schema?: any) {
   if (!token.classList.contains('field-token--cell')) return false;
-  return isTableCellDisplayPlaceholder(value, placeholder ?? token.dataset.placeholder);
+  return isTableCellDisplayPlaceholder(
+    value,
+    placeholder ?? token.dataset.placeholder,
+    schema,
+  );
 }
 
-function normalizeTableCellTokenValue(token: any, value: any, placeholder: any) {
+function normalizeTableCellTokenValue(token: any, value: any, placeholder: any, schema?: any) {
   if (!token.classList.contains('field-token--cell')) return value;
-  if (isTableCellPlaceholderValue(token, value, placeholder)) return '';
+  if (isTableCellPlaceholderValue(token, value, placeholder, schema)) return '';
   return value;
 }
 
@@ -614,9 +646,10 @@ export function refreshTableCellTokens(root: any, context: any = {}) {
 }
 
 export function updateFieldToken(token: any, value: any, placeholder: any, context?: any) {
-  value = normalizeTableCellTokenValue(token, value, placeholder);
   const fieldId = token.dataset.fieldId;
   const registry = resolveRegistry(context) ?? getRegistryFromNode(token);
+  const isTableCell =
+    context?.isTableCell === true || !!token.classList?.contains?.('field-token--cell');
   const registryCtx = registry
     ? {
         getRegistry: () => registry,
@@ -624,11 +657,13 @@ export function updateFieldToken(token: any, value: any, placeholder: any, conte
         fieldValueStyle: context?.fieldValueStyle,
         hideEmptyValues: context?.hideEmptyValues,
         previewMode: context?.previewMode,
+        isTableCell,
       }
-    : context ?? token;
+    : { ...(context ?? {}), isTableCell };
   const label = getFieldDisplayLabel(fieldId, placeholder ?? token.dataset.placeholder, registryCtx);
   const def = resolveFieldDef(fieldId, registryCtx);
   const schema = registry?.getFieldSchemas()?.[fieldId] ?? context?.fieldSchemas?.[fieldId];
+  value = normalizeTableCellTokenValue(token, value, placeholder, schema);
   if (schema?.type === 'text' && !def?.htmlEditor) {
     value = sanitizeTextFieldValue(value);
   }
@@ -830,8 +865,6 @@ export function updateFieldToken(token: any, value: any, placeholder: any, conte
 
   writeTokenDatasetValue(token, value);
 
-  const isTableCell =
-    context?.isTableCell ?? token.classList.contains('field-token--cell');
   const fieldSchemas =
     context?.fieldSchemas ?? registry?.getFieldSchemas?.() ?? {};
   if (isTableCell) {

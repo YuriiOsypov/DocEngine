@@ -1,5 +1,6 @@
 import { getFieldTypes } from '../fields/handlers/index.js';
 import { getPaletteIcon } from '../ui/palette-icons.js';
+import { mountCatalogPanel } from '../ui/catalog-panel.js';
 import { mountDatabaseSourceTree } from '../ui/source-schema-tree.js';
 
 let paletteDragActive = false;
@@ -52,6 +53,8 @@ export function parsePaletteDrag(dataTransfer: any) {
  *   excludeTypes?: string[];
  *   getSourceSample?: () => unknown;
  *   onSourceSampleChange?: (sample: unknown) => void;
+ *   getCatalogs?: () => { lists?: Record<string, unknown>, trees?: Record<string, unknown> };
+ *   onCatalogsChange?: (catalogs: { lists: Record<string, unknown>, trees: Record<string, unknown> }) => void;
  * }} [options]
  */
 export function createFieldPalette(onAddItem: any, options: any = {}) {
@@ -63,6 +66,8 @@ export function createFieldPalette(onAddItem: any, options: any = {}) {
 
   /** @type {{ refresh: () => void } | null} */
   let databaseTree: { refresh: () => void } | null = null;
+  /** @type {{ refresh: () => void } | null} */
+  let catalogPanel: { refresh: () => void } | null = null;
 
   if (layout === 'vertical') {
     const header = document.createElement('div');
@@ -85,6 +90,14 @@ export function createFieldPalette(onAddItem: any, options: any = {}) {
     fieldsTab.dataset.tab = 'fields';
     fieldsTab.textContent = 'Fields';
 
+    const catalogTab = document.createElement('button');
+    catalogTab.type = 'button';
+    catalogTab.className = 'field-palette__tab';
+    catalogTab.setAttribute('role', 'tab');
+    catalogTab.setAttribute('aria-selected', 'false');
+    catalogTab.dataset.tab = 'catalog';
+    catalogTab.textContent = 'Catalog';
+
     const databaseTab = document.createElement('button');
     databaseTab.type = 'button';
     databaseTab.className = 'field-palette__tab';
@@ -94,6 +107,7 @@ export function createFieldPalette(onAddItem: any, options: any = {}) {
     databaseTab.textContent = 'Database';
 
     tabs.appendChild(fieldsTab);
+    tabs.appendChild(catalogTab);
     tabs.appendChild(databaseTab);
     bar.appendChild(tabs);
 
@@ -138,6 +152,16 @@ export function createFieldPalette(onAddItem: any, options: any = {}) {
     footer.appendChild(hint);
     fieldsPane.appendChild(footer);
 
+    const catalogPane = document.createElement('div');
+    catalogPane.className = 'field-palette__pane field-palette__pane--catalog';
+    catalogPane.dataset.pane = 'catalog';
+    catalogPane.setAttribute('role', 'tabpanel');
+    catalogPane.hidden = true;
+
+    const catalogHost = document.createElement('div');
+    catalogHost.className = 'field-palette__catalog';
+    catalogPane.appendChild(catalogHost);
+
     const databasePane = document.createElement('div');
     databasePane.className = 'field-palette__pane field-palette__pane--database';
     databasePane.dataset.pane = 'database';
@@ -149,21 +173,33 @@ export function createFieldPalette(onAddItem: any, options: any = {}) {
     databasePane.appendChild(databaseHost);
 
     bar.appendChild(fieldsPane);
+    bar.appendChild(catalogPane);
     bar.appendChild(databasePane);
 
-    function setActiveTab(tab: 'fields' | 'database') {
-      const isFields = tab === 'fields';
-      fieldsTab.classList.toggle('field-palette__tab--active', isFields);
-      databaseTab.classList.toggle('field-palette__tab--active', !isFields);
-      fieldsTab.setAttribute('aria-selected', isFields ? 'true' : 'false');
-      databaseTab.setAttribute('aria-selected', isFields ? 'false' : 'true');
-      fieldsPane.hidden = !isFields;
-      databasePane.hidden = isFields;
-      if (!isFields) databaseTree?.refresh();
+    function setActiveTab(tab: 'fields' | 'catalog' | 'database') {
+      const panes = [
+        { name: 'fields' as const, tabEl: fieldsTab, paneEl: fieldsPane },
+        { name: 'catalog' as const, tabEl: catalogTab, paneEl: catalogPane },
+        { name: 'database' as const, tabEl: databaseTab, paneEl: databasePane },
+      ];
+      for (const entry of panes) {
+        const active = entry.name === tab;
+        entry.tabEl.classList.toggle('field-palette__tab--active', active);
+        entry.tabEl.setAttribute('aria-selected', active ? 'true' : 'false');
+        entry.paneEl.hidden = !active;
+      }
+      if (tab === 'catalog') catalogPanel?.refresh();
+      if (tab === 'database') databaseTree?.refresh();
     }
 
     fieldsTab.addEventListener('click', () => setActiveTab('fields'));
+    catalogTab.addEventListener('click', () => setActiveTab('catalog'));
     databaseTab.addEventListener('click', () => setActiveTab('database'));
+
+    catalogPanel = mountCatalogPanel(catalogHost, {
+      getCatalogs: () => options.getCatalogs?.() ?? { lists: {}, trees: {} },
+      onChange: (catalogs: unknown) => options.onCatalogsChange?.(catalogs),
+    });
 
     databaseTree = mountDatabaseSourceTree(databaseHost, {
       getSample: () => options.getSourceSample?.() ?? null,
@@ -197,6 +233,9 @@ export function createFieldPalette(onAddItem: any, options: any = {}) {
     element: bar,
     refreshDatabase() {
       databaseTree?.refresh();
+    },
+    refreshCatalogs() {
+      catalogPanel?.refresh();
     },
   };
 }

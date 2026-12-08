@@ -434,6 +434,9 @@ export function buildTemplateExport(doc: DocumentState): Record<string, any> {
   const pageSetup = clonePageSetup(doc.pageSetup);
   if (pageSetup) exportData.pageSetup = pageSetup;
   if (doc.fieldMapping) exportData.fieldMapping = doc.fieldMapping;
+  if (doc.catalogs && typeof doc.catalogs === 'object') {
+    exportData.catalogs = JSON.parse(JSON.stringify(doc.catalogs));
+  }
   return exportData;
 }
 
@@ -1053,6 +1056,9 @@ export function normalizeImportedDoc(data: Record<string, any> | null | undefine
     const pageSetup = clonePageSetup(data.pageSetup);
     if (pageSetup) doc.pageSetup = migratePageSetup(pageSetup);
     if (data.fieldMapping) doc.fieldMapping = data.fieldMapping;
+    if (data.catalogs && typeof data.catalogs === 'object') {
+      doc.catalogs = JSON.parse(JSON.stringify(data.catalogs));
+    }
     return doc;
   }
 

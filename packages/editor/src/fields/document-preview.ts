@@ -54,8 +54,16 @@ function trimLabelSuffix(content: any) {
 function getTextSegmentPlainText(seg: any) {
   if (seg.type !== 'text') return '';
   if (seg.html) {
-    const doc = new DOMParser().parseFromString(seg.html, 'text/html');
-    return doc.body.textContent ?? '';
+    const Parser = (globalThis as { DOMParser?: typeof DOMParser }).DOMParser;
+    if (typeof Parser === 'undefined') {
+      // Node PDF path may run before linkedom shim; strip tags as a safe fallback.
+      return String(seg.html)
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/&[a-z]+;/gi, ' ');
+    }
+    const doc = new Parser().parseFromString(seg.html, 'text/html');
+    return doc.body?.textContent ?? '';
   }
   return seg.content ?? '';
 }
@@ -86,8 +94,9 @@ function isContentBearingSegment(seg: any) {
   if (seg.type === 'text') {
     const plain = getTextSegmentPlainText(seg);
     if (isOrphanPunctuationText(plain)) return false;
-    if (String(plain).trim()) return true;
-    return String(plain).includes('\n');
+    // Blank `\n` / `<br>` spacing is not content — hide-empty should drop it.
+    if (isBlankSpacingTextSegment(seg)) return false;
+    return !!String(plain).trim();
   }
   return false;
 }
@@ -220,7 +229,20 @@ function applyTextSegmentContent(seg: any, text: any) {
  */
 function removePrecedingLabelSegment(result: any, fieldSeg: any, fieldSchemas: any) {
   if (!result.length) return;
-  const prev = result[result.length - 1];
+
+  // Enter between an HTML label and the field becomes its own `\n` / `<br>` segment
+  // (mergeAdjacentText does not fold it into the preceding html text). Skip those
+  // blanks so we still strip "Concerns / Preocupaciones:" sitting on the line above.
+  let labelIdx = result.length - 1;
+  while (labelIdx >= 0 && isBlankSpacingTextSegment(result[labelIdx])) {
+    labelIdx -= 1;
+  }
+  if (labelIdx < 0) {
+    result.length = 0;
+    return;
+  }
+
+  const prev = result[labelIdx];
   if (prev.type !== 'text') return;
 
   const schema = fieldSeg?.id ? fieldSchemas?.[fieldSeg.id] : undefined;
@@ -232,9 +254,12 @@ function removePrecedingLabelSegment(result: any, fieldSeg: any, fieldSchemas: a
     fieldHints,
   );
   if (action === 'remove') {
-    result.pop();
+    result.splice(labelIdx); // label + trailing blank spacing
   } else if (action === 'update') {
     applyTextSegmentContent(prev, remaining);
+    if (labelIdx < result.length - 1) {
+      result.splice(labelIdx + 1); // intervening blanks only
+    }
   }
 }
 
@@ -401,6 +426,8 @@ function cleanupSegments(segments: any) {
     }
 
     if (seg.type === 'text') {
+      // Drop orphan blank lines left after empty fields/labels are removed.
+      if (isBlankSpacingTextSegment(seg)) continue;
       if (seg.html) {
         if (!seg.html.trim()) continue;
         cleaned.push(seg);
@@ -487,7 +514,9 @@ export function filterSegmentsForPreview(segments: any, fieldValues: any, fieldS
 
     if (seg.type === 'table') {
       if (
-        tableSegmentHasContent(seg.id, fieldValues, fieldSchemas, seg.rows) ||
+        tableSegmentHasContent(seg.id, fieldValues, fieldSchemas, seg.rows, {
+          hideEmptyValues: true,
+        }) ||
         tableSegmentHasRequiredEmpty(seg.id, fieldValues, fieldSchemas, seg.rows)
       ) {
         result.push({ ...seg });

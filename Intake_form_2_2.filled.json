@@ -1,0 +1,277 @@
+{
+  "kind": "field",
+  "version": 2,
+  "time": 1796729222596,
+  "sections": {
+    "Main": {
+      "Child name": "Sofía Martínez",
+      "Child Date": "2026-12-08",
+      "Person info": "María Martínez (mother)",
+      "Allergies": "Peanuts",
+      "Current Medications": "None",
+      "Therapies _past": "Speech therapy 2023–2024",
+      "Therapies_current": "OT 2×/week",
+      "School": "Elementary — Grade 2",
+      "Concerns": "Dressing and feeding independence",
+      "Goals": "Independent feeding with spoon; minimal spillage"
+    },
+    "ADSL tables": {
+      "Undressing": [
+        {
+          "Name": "Shoes off / quitarse los zapatos",
+          "Level": "min_a"
+        },
+        {
+          "Name": "Socks off / quitarse los calcetines",
+          "Level": "max_a"
+        },
+        {
+          "Name": "Shift off (pull over) / quitarse un pulover",
+          "Level": "mod_a"
+        },
+        {
+          "Name": "Shirt off (front opening after unbuttoning) / quitarse una camisa",
+          "Level": "dep"
+        },
+        {
+          "Name": "Pants off / quitarse los pantalones",
+          "Level": "min_a"
+        },
+        {
+          "Name": "Coat off / quitarse la chaqueta",
+          "Level": "mod_a"
+        }
+      ],
+      "Dressing": [
+        {
+          "Name": "Shoes on / ponerse los zapatos",
+          "Level": "mod_a"
+        },
+        {
+          "Name": "Socks on / ponerse los calcetines",
+          "Level": "min_a"
+        },
+        {
+          "Name": "Shirt on (pull over) / ponerse el pulover",
+          "Level": "mod_a"
+        },
+        {
+          "Name": "Shirt on (front opening – no buttons included) / ponerse la camisa",
+          "Level": "max_a"
+        },
+        {
+          "Name": "Pants on / ponerse los pantalones",
+          "Level": "min_a"
+        },
+        {
+          "Name": "Coat on / ponerse la chaqueta",
+          "Level": "ind"
+        },
+        {
+          "Name": "Ties shoes / amarrar los zapatos",
+          "Level": "dep"
+        }
+      ],
+      "Fasteners": [
+        {
+          "Name": "Open buttons / abrir botones",
+          "Level": "max_a"
+        },
+        {
+          "Name": "Close buttons / cerrar botones",
+          "Level": "dep"
+        },
+        {
+          "Name": "Open snaps / abrir broches",
+          "Level": "mod_a"
+        },
+        {
+          "Name": "Close snaps / cerrar broches",
+          "Level": "mod_a"
+        },
+        {
+          "Name": "Zip up/down / subir y bajar la cremallera",
+          "Level": "min_a"
+        },
+        {
+          "Name": "Engage zipper / unir la cremallera",
+          "Level": "max_a"
+        }
+      ],
+      "Feeding": [
+        {
+          "Name": "Finger foods / comer con las manos ",
+          "Level": [
+            "min_a"
+          ],
+          "Spillage": [
+            "item_1"
+          ]
+        },
+        {
+          "Name": "Uses spoon / utiliza la cuchara",
+          "Level": [
+            "mod_a"
+          ],
+          "Spillage": [
+            "item_2"
+          ]
+        },
+        {
+          "Name": "Uses fork / utiliza el tenedor",
+          "Level": [
+            "max_a"
+          ],
+          "Spillage": [
+            "item_2"
+          ]
+        },
+        {
+          "Name": "Drink (open cup) / beber de un vaso abierto ",
+          "Level": [
+            "mod_a"
+          ],
+          "Spillage": [
+            "item_3"
+          ]
+        },
+        {
+          "Name": "Drink (close cup) / beber de un vaso con tapa ",
+          "Level": [
+            "min_a"
+          ],
+          "Spillage": [
+            "item_1"
+          ]
+        },
+        {
+          "Name": "Drink from a straw / uso de pitillo/paja/absorbent/popote/pajilla/sorbeto",
+          "Level": [
+            "ind"
+          ],
+          "Spillage": [
+            "item_1"
+          ]
+        },
+        {
+          "Name": "Spreads & cuts with a knife / usa cuchillo para untar",
+          "Level": [
+            "dep"
+          ],
+          "Spillage": [
+            "item_3"
+          ]
+        }
+      ],
+      "Toileting": [
+        {
+          "Name": "Initiates toileting / va al inhodoro",
+          "Level": "min_a"
+        },
+        {
+          "Name": "Manages clothing / se pone/quita ropa",
+          "Level": "mod_a"
+        },
+        {
+          "Name": "Wipes self / se limpia solo/a",
+          "Level": "max_a"
+        },
+        {
+          "Name": "Hand washing / lavarse las manos",
+          "Level": "min_a"
+        },
+        {
+          "Name": "Sequencing task. / seguir secuencia",
+          "Level": "mod_a"
+        },
+        {
+          "Name": "Bathroom mobility. / mobilidad en el baño",
+          "Level": "ind"
+        }
+      ],
+      "Hygiene": [
+        {
+          "Name": "Hygiene",
+          "Level": "mod_a"
+        },
+        {
+          "Name": "Tooth brushing / cepilla los dientes",
+          "Level": "min_a"
+        },
+        {
+          "Name": "Bathing / bañarse",
+          "Level": "max_a"
+        },
+        {
+          "Name": "Washing-brush hair / lavarse-peinarse el pelo",
+          "Level": "mod_a"
+        },
+        {
+          "Name": "Apply deodorant / ponerse desodorante",
+          "Level": "dep"
+        }
+      ]
+    },
+    "Emotional history": {
+      "Emotional": [
+        {
+          "Name": "Cooperation / cooperación",
+          "Rating": "good_buena"
+        },
+        {
+          "Name": "Motivation / motivación",
+          "Rating": "fair_regular"
+        },
+        {
+          "Name": "Frustration level / nivel de frustracion",
+          "Rating": "poor_mala"
+        },
+        {
+          "Name": "Impulsivity / impulsividad",
+          "Rating": "fair_regular"
+        },
+        {
+          "Name": "Response to limit setting / reacción a limite impuesto",
+          "Rating": "fair_regular"
+        },
+        {
+          "Name": "Safety awareness / conciencia de seguridad",
+          "Rating": "good_buena"
+        },
+        {
+          "Name": "Coping skills / habilidad de responder/reaccionar a un enfrentamiento",
+          "Rating": "poor_mala"
+        },
+        {
+          "Name": "Tolerance for change in routine or plans / tolerancia a cambio de rutina",
+          "Rating": "poor_mala"
+        },
+        {
+          "Name": "Self-esteem / auto-estima",
+          "Rating": "fair_regular"
+        },
+        {
+          "Name": "Separates from parent or familiar adult / separación del padre o familiar",
+          "Rating": "good_buena"
+        }
+      ]
+    },
+    "Tantrums": {
+      "Frequency": [
+        "item_2"
+      ],
+      "Intensity": [
+        "item_2"
+      ],
+      "meltdowns per day": 2,
+      "meltdowns per week": 8,
+      "verbally": [
+        "item_1",
+        "item_2"
+      ],
+      "physically": [
+        "item_1"
+      ]
+    }
+  }
+}

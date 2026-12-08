@@ -100,6 +100,7 @@ export {
 
 export {
   getTableSchema,
+  isLeadingLabelDataColumn,
   tableSegmentHasContent,
   tableSegmentHasRequiredEmpty,
 } from './fields/table-field.js';

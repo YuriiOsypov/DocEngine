@@ -12,6 +12,7 @@ import {
   getFieldHandler,
   getTableSchema,
   isFieldEmpty,
+  isLeadingLabelDataColumn,
   isTableCellDisplayPlaceholder,
   normalizeRepeaterValue,
   repeaterHasContent,
@@ -561,7 +562,9 @@ function fieldValueToPdfParts(fieldId: any, value: any, _schema: any, placeholde
 
 function tableHasPreviewContent(tableId: any, ctx: PdfRenderContext, segmentRows: any) {
   return (
-    tableSegmentHasContent(tableId, ctx.fieldValues, ctx.fieldSchemas, segmentRows) ||
+    tableSegmentHasContent(tableId, ctx.fieldValues, ctx.fieldSchemas, segmentRows, {
+      hideEmptyValues: ctx.hideEmptyValues === true,
+    }) ||
     tableSegmentHasRequiredEmpty(tableId, ctx.fieldValues, ctx.fieldSchemas, segmentRows)
   );
 }
@@ -781,15 +784,27 @@ export function buildPdfTableBodyRows(tableId: any, ctx: PdfRenderContext, segme
       });
     }
 
-    for (const col of columns) {
+    columns.forEach((col: any, colIndex: number) => {
       const cellId = cellFieldId(tableId, row.key, col.key);
       const cellSchema = ctx.fieldSchemas[cellId];
       const value = resolveFieldValue(cellId, ctx.fieldValues, ctx.fieldSchemas, ctx.blocks);
-      const label = cellSchema?.label ?? col.label ?? col.key;
+      const label = cellSchema?.name ?? col.name ?? cellSchema?.label ?? col.label ?? col.key;
+      const placeholderLabels = [
+        cellSchema?.name,
+        col.name,
+        cellSchema?.label,
+        col.label,
+      ].filter(Boolean);
+      const countsTowardHideEmpty =
+        !hideEmpty ||
+        (!isLeadingLabelDataColumn(tableSchema, colIndex) && !cellSchema?.readonly);
 
-      if (isTableCellDisplayPlaceholder(value, label) || isPdfFieldEmpty(value, cellSchema)) {
+      if (
+        placeholderLabels.some((placeholder) => isTableCellDisplayPlaceholder(value, placeholder)) ||
+        isPdfFieldEmpty(value, cellSchema)
+      ) {
         if (cellSchema?.required) {
-          hasValue = true;
+          if (countsTowardHideEmpty) hasValue = true;
           const requiredStyle = resolvePdfFieldStyleForExport(cellId, ctx, DOCUMENT_TABLE_TEXT_STYLE);
           cells.push(withTableCellFillColor({
             text: String(label ?? ''),
@@ -801,10 +816,10 @@ export function buildPdfTableBodyRows(tableId: any, ctx: PdfRenderContext, segme
         } else {
           cells.push(buildEmptyPdfTableCell(cellId, ctx));
         }
-        continue;
+        return;
       }
 
-      hasValue = true;
+      if (countsTowardHideEmpty) hasValue = true;
       const style = resolvePdfFieldStyleForExport(
         cellId,
         ctx,
@@ -817,7 +832,7 @@ export function buildPdfTableBodyRows(tableId: any, ctx: PdfRenderContext, segme
         : [{ parts: fieldValueToPdfParts(cellId, value, cellSchema, col.label ?? col.key, ctx) }];
       const cell = pdfBlocksToTableCell(blocks, style);
       cells.push(cell || '');
-    }
+    });
 
     if (hideEmpty && !hasValue) continue;
     bodyRows.push(cells);

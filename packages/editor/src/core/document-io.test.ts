@@ -332,6 +332,7 @@ describe('template pageSetup export/import', () => {
         margin: 12,
         title: 'Clinic form',
         protectFieldsInFillMode: true,
+        protectTextInFillMode: true,
         autoAdvanceFillFields: true,
         footer: { showPageNumbers: true },
       },
@@ -342,6 +343,7 @@ describe('template pageSetup export/import', () => {
     assert.equal(exported.pageSetup.margin, 12);
     assert.equal(exported.pageSetup.title, 'Clinic form');
     assert.equal(exported.pageSetup.protectFieldsInFillMode, true);
+    assert.equal(exported.pageSetup.protectTextInFillMode, true);
     assert.equal(exported.pageSetup.autoAdvanceFillFields, true);
     assert.equal(exported.pageSetup.footer.showPageNumbers, true);
 
@@ -371,6 +373,40 @@ describe('template pageSetup export/import', () => {
   it('omits fieldMapping from template export when absent', () => {
     const doc = { time: 1, fieldSchemas: {}, blocks: [] };
     assert.equal(Object.prototype.hasOwnProperty.call(buildTemplateExport(doc), 'fieldMapping'), false);
+  });
+
+  it('round-trips catalogs through template export and import', () => {
+    const catalogs = {
+      lists: {
+        mood: {
+          id: 'mood',
+          label: 'Mood',
+          items: [{ id: 'good', label: 'Good' }],
+        },
+      },
+      trees: {
+        activity: {
+          id: 'activity',
+          label: 'Activity',
+          tree: [{ label: 'Sport', children: [] }],
+        },
+      },
+    };
+    const doc = {
+      time: 1,
+      fieldSchemas: {},
+      blocks: [],
+      catalogs,
+    };
+
+    const exported = buildTemplateExport(doc);
+    assert.deepEqual(exported.catalogs, catalogs);
+    assert.deepEqual(normalizeImportedDoc(exported).catalogs, catalogs);
+  });
+
+  it('omits catalogs from template export when absent', () => {
+    const doc = { time: 1, fieldSchemas: {}, blocks: [] };
+    assert.equal(Object.prototype.hasOwnProperty.call(buildTemplateExport(doc), 'catalogs'), false);
   });
 
   it('strips tree node ids from template export', () => {

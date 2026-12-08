@@ -7,12 +7,38 @@ function countTreeNodes(nodes: any) {
   return count;
 }
 
+function cloneCatalogsInput(catalogs: any = {}) {
+  return JSON.parse(
+    JSON.stringify({
+      lists: catalogs?.lists ?? {},
+      trees: catalogs?.trees ?? {},
+    }),
+  );
+}
+
+function hasCatalogEntries(catalogs: any) {
+  const lists = catalogs?.lists ?? {};
+  const trees = catalogs?.trees ?? {};
+  return Object.keys(lists).length > 0 || Object.keys(trees).length > 0;
+}
+
 /**
  * @param {{ lists?: Record<string, { id?: string, label?: string, items?: unknown[], withCode?: boolean }>, trees?: Record<string, { id?: string, label?: string, tree?: unknown[] }> }} catalogs
  */
 export function createCatalogProvider(catalogs: any = {}) {
-  const lists = catalogs.lists ?? {};
-  const trees = catalogs.trees ?? {};
+  let lists: Record<string, any> = { ...(catalogs.lists ?? {}) };
+  let trees: Record<string, any> = { ...(catalogs.trees ?? {}) };
+  const listeners = new Set<() => void>();
+
+  function notify() {
+    for (const listener of listeners) {
+      try {
+        listener();
+      } catch (err) {
+        console.warn('catalog provider listener failed', err);
+      }
+    }
+  }
 
   function getList(id: any) {
     if (!id) return null;
@@ -87,5 +113,90 @@ export function createCatalogProvider(catalogs: any = {}) {
       }
       return schema.tree ?? [];
     },
+
+    getCatalogs() {
+      return cloneCatalogsInput({ lists, trees });
+    },
+
+    replaceCatalogs(next: any = {}) {
+      const cloned = cloneCatalogsInput(next);
+      lists = cloned.lists;
+      trees = cloned.trees;
+      notify();
+    },
+
+    upsertList(id: any, entry: any) {
+      if (!id) throw new Error('Catalog list id is required');
+      lists = {
+        ...lists,
+        [id]: {
+          id,
+          label: entry?.label ?? id,
+          items: Array.isArray(entry?.items) ? entry.items : [],
+          ...(entry?.withCode ? { withCode: true } : {}),
+        },
+      };
+      notify();
+    },
+
+    upsertTree(id: any, entry: any) {
+      if (!id) throw new Error('Catalog tree id is required');
+      trees = {
+        ...trees,
+        [id]: {
+          id,
+          label: entry?.label ?? id,
+          tree: Array.isArray(entry?.tree) ? entry.tree : [],
+        },
+      };
+      notify();
+    },
+
+    removeList(id: any) {
+      if (!id || !lists[id]) return false;
+      const next = { ...lists };
+      delete next[id];
+      lists = next;
+      notify();
+      return true;
+    },
+
+    removeTree(id: any) {
+      if (!id || !trees[id]) return false;
+      const next = { ...trees };
+      delete next[id];
+      trees = next;
+      notify();
+      return true;
+    },
+
+    subscribe(listener: any) {
+      if (typeof listener !== 'function') return () => {};
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
   };
+}
+
+export { cloneCatalogsInput, hasCatalogEntries };
+
+/**
+ * Build a unique catalog id from a label.
+ * @param {string} label
+ * @param {Iterable<string>} existingIds
+ */
+export function allocateCatalogId(label: any, existingIds: any = []) {
+  const taken = new Set(existingIds ?? []);
+  const base =
+    String(label ?? '')
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '') || 'catalog';
+  let id = base;
+  let n = 2;
+  while (taken.has(id)) {
+    id = `${base}_${n++}`;
+  }
+  return id;
 }

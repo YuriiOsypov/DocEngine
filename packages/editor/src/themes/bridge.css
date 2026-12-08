@@ -271,14 +271,15 @@
   border-color: var(--me-border);
 }
 
-.editor-holder--show-fields .field-token:not(.field-token--design) {
+/* Soft fill chrome — exclude inert tokens so readonly/computed stay plain text. */
+.editor-holder--show-fields .field-token:not(.field-token--design):not(.field-token--computed):not(.field-token--readonly):not(.field-token--repeater):not(.field-token--image):not(.field-token--html):not(.field-token--required-missing) {
   text-decoration: none;
   padding: 1px 7px;
   border-radius: 999px;
   transition: background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.editor-holder--show-fields .field-token:not(.field-token--design):not(.field-token--empty) {
+.editor-holder--show-fields .field-token:not(.field-token--design):not(.field-token--empty):not(.field-token--computed):not(.field-token--readonly):not(.field-token--repeater):not(.field-token--image):not(.field-token--html):not(.field-token--required-missing) {
   color: var(--me-field-filled-color, #0d9488);
   font-style: normal;
   background: var(--me-field-filled-bg, #f0fdfa);
@@ -393,16 +394,15 @@
   text-decoration: none;
 }
 
-.editor-holder--show-fields .field-token--computed,
-.editor-holder--show-fields .field-token--readonly {
-  color: var(--me-field-inert-color);
-  background: transparent;
-}
-
-.field-token--focused:not(.field-token--design),
-.editor-holder--show-fields .field-token--active:not(.field-token--design) {
+.editor-holder--show-fields .document-section__body .field-token--focused:not(.field-token--design),
+.editor-holder--show-fields .vision-table .field-token--cell.field-token--focused:not(.field-token--design),
+.editor-holder--show-fields .document-section__body .field-token--active:not(.field-token--design),
+.editor-holder--show-fields .vision-table .field-token--cell.field-token--active:not(.field-token--design) {
   outline: 2px solid var(--me-field-active-outline);
   outline-offset: 1px;
+  /* Brighter current-field wash (mirrors design-mode selected empty). */
+  background: color-mix(in srgb, var(--me-field-active-outline) 26%, white) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--me-field-active-outline) 35%, transparent);
 }
 
 .editor-holder--show-fields .field-token:not(.field-token--design):not(.field-token--computed):not(.field-token--readonly):hover {
@@ -424,11 +424,33 @@
 }
 
 /* HTML tokens are multi-line blocks — one light surface, not per-line pills. */
-.editor-holder--show-fields .field-token--html:not(.field-token--design):not(.field-token--empty):not(.field-token--required-missing) {
+.editor-holder--show-fields .field-token--html:not(.field-token--design):not(.field-token--empty):not(.field-token--readonly):not(.field-token--required-missing) {
   background-color: var(--me-field-filled-bg, #f0fdfa);
   color: var(--me-field-filled-color, #0d9488);
   padding: 4px 8px;
   border-radius: 8px;
+}
+
+/* Fill mode: readonly/computed read as document text (match design-mode quiet cells). */
+.editor-holder--show-fields .field-token--computed,
+.editor-holder--show-fields .field-token--readonly {
+  color: var(--me-text-body, var(--me-field-inert-color));
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  font-weight: inherit;
+  font-style: normal;
+  text-decoration: none;
+  cursor: default;
+}
+
+.editor-holder--show-fields .vision-table .field-token--cell.field-token--computed,
+.editor-holder--show-fields .vision-table .field-token--cell.field-token--readonly {
+  /* Keep cell hit area, but no fill-mode pill chrome. */
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  box-shadow: none;
 }
 
 /* ── Rich text toolbar ─────────────────────────────────────────────────── */

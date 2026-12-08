@@ -100,7 +100,7 @@ import {
   applyFieldIdChange,
   listColumnCellFieldIds,
   parseCellFieldId,
-  syncColumnListSourceSettings,
+  syncColumnCellSettings,
   syncTableColumnKeyChanges,
   ensureSchemaForFieldProperties,
   resolveSchemaDefaultValue,
@@ -114,9 +114,13 @@ import {
   collectUsedSectionNames,
   DEFAULT_SECTION_NAME,
 } from './core/field-id.js';
-import { renameSectionInFormulas } from './core/formula-field-index.js';
+import { renameSectionInFormulas, renameFieldNameInFormulas } from './core/formula-field-index.js';
 import { SchemaRegistry } from './registry/schema-registry.js';
-import { createCatalogProvider } from './catalog/catalog-provider.js';
+import {
+  cloneCatalogsInput,
+  createCatalogProvider,
+  hasCatalogEntries,
+} from './catalog/catalog-provider.js';
 import { attachRegistryToHolder, detachRegistryFromHolder } from './registry/registry-context.js';
 import {
   insertInlineField,
@@ -138,9 +142,18 @@ import {
   resolveSelectedTextForFieldConversion,
   syncFillComputedFields,
   recoverImageValuesFromDom,
+  isFieldEmpty,
+  readTokenValue,
 } from './fields/inline-fields.js';
 import { saveSelection } from './fields/rich-text.js';
-import { readTableRowsFromDom, refreshTableHeadersInDom, applyTableColumnWidthsToElement, addTableColumnToWrapper } from './fields/table-field.js';
+import {
+  readTableRowsFromDom,
+  refreshTableHeadersInDom,
+  applyTableColumnWidthsToElement,
+  addTableColumnToWrapper,
+  rebuildVisionTableInWrapper,
+} from './fields/table-field.js';
+import { remapFieldIdOnDom } from './fields/cross-section-reposition.js';
 import {
   setFieldSelectionChangeCallback,
   clearAllDesignTokenSelection,
@@ -319,6 +332,9 @@ function normalizeDocument(data: any,options: any = {}) {
   if (data?.fieldMapping && typeof data.fieldMapping === 'object') {
     resultDoc.fieldMapping = JSON.parse(JSON.stringify(data.fieldMapping));
   }
+  if (data?.catalogs && typeof data.catalogs === 'object') {
+    resultDoc.catalogs = cloneCatalogsInput(data.catalogs);
+  }
   return resultDoc;
 }
 
@@ -426,6 +442,8 @@ export function createEditor(options: any = {}) {
   let editor: any = null;
   /** Serializes setDesignMode so concurrent reinits don't call EditorJS.destroy() twice. */
   let setDesignModeInFlight: Promise<void> | null = null;
+  /** Bumped on editor remount / section props reload so stale saves cannot repaint the panel. */
+  let sectionPropsLoadSeq = 0;
   let destroyed = false;
   let lastFocusedEditable: any = null;
   let historyTimer: ReturnType<typeof setTimeout> | null = null;
@@ -553,6 +571,8 @@ export function createEditor(options: any = {}) {
   let documentFieldMapping: any = null;
   /** Set once the field palette is created (vertical Source / Database tab). */
   let refreshDatabaseSourceTree: (() => void) | null = null;
+  /** Set once the field palette is created (vertical Source / Catalog tab). */
+  let refreshCatalogPanel: (() => void) | null = null;
   const getFormTextStyle = () => resolvePageSetupTextStyle(documentPageSetup);
   /** @type {Record<string, import('./types.d.ts').DocumentSectionValues> | null} */
   let loadedDocumentSections: any = null;
@@ -820,6 +840,70 @@ export function createEditor(options: any = {}) {
     ));
   }
 
+  /** Same column keys/count — label/name/chrome can update without rebuilding the table DOM. */
+  function isTableColumnIdentityUnchanged(prev: any, next: any) {
+    if (!prev || prev.type !== 'table' || next?.type !== 'table') return false;
+    if (!!prev.hideHeader !== !!next.hideHeader) return false;
+    if (!!prev.hideBorders !== !!next.hideBorders) return false;
+    if (!!prev.allowAddRows !== !!next.allowAddRows) return false;
+    if (!!prev.showRowLabels !== !!next.showRowLabels) return false;
+    const prevCols = prev.columns ?? [];
+    const nextCols = next.columns ?? [];
+    if (prevCols.length !== nextCols.length) return false;
+    return prevCols.every((col: any, index: any) => col.key === nextCols[index]?.key);
+  }
+
+  function applyMigratedBlocksToLiveTools(nextBlocks: any[]) {
+    const liveBlocks = listEditorBlocks();
+    for (let i = 0; i < nextBlocks.length; i += 1) {
+      const block = nextBlocks[i];
+      if (block?.type !== 'documentSection') continue;
+      const tool = (liveBlocks[i]?.querySelector?.('.document-section') as any)?.__documentSectionTool;
+      if (!tool?.data) continue;
+      if (block.data?.fieldValues && typeof block.data.fieldValues === 'object') {
+        tool.data.fieldValues = JSON.parse(JSON.stringify(block.data.fieldValues));
+      }
+      if (Array.isArray(block.data?.segments)) {
+        tool.data.segments = JSON.parse(JSON.stringify(block.data.segments));
+      }
+      if (block.data?.name !== undefined) tool.data.name = block.data.name;
+      if (block.data?.label !== undefined) tool.data.label = block.data.label;
+    }
+  }
+
+  function remapFieldIdsOnLiveDom(idRenames: Record<string, string> | null | undefined) {
+    if (!idRenames) return;
+    for (const [oldId, newId] of Object.entries(idRenames)) {
+      if (!oldId || !newId || oldId === newId) continue;
+      const tableEl = findLiveTableEl(oldId);
+      if (tableEl) {
+        remapFieldIdOnDom({ kind: 'table', id: oldId, el: tableEl }, oldId, newId);
+        continue;
+      }
+      const token = findLiveFieldToken(oldId, holder);
+      if (token) {
+        remapFieldIdOnDom({ kind: 'field', id: oldId, el: token }, oldId, newId);
+      }
+    }
+  }
+
+  function refreshLiveTableFromSchema(tableFieldId: any, fieldValues: any = {}) {
+    const tableEl = findLiveTableEl(tableFieldId);
+    if (!tableEl) {
+      refreshFieldSchemaInDom(tableFieldId, { getRegistry: () => registry, fieldValueStyle }, holder);
+      return;
+    }
+    const rows = readTableRowsFromDom(tableEl);
+    const seedRows = rows.length ? rows : [{ key: 'row1', label: '' }];
+    rebuildVisionTableInWrapper(tableEl, seedRows, fieldValues, {
+      getRegistry: () => registry,
+      fieldSchemas: registry.getFieldSchemas(),
+      fieldValueStyle,
+      designMode: true,
+    });
+    refreshFieldSchemaInDom(tableFieldId, { getRegistry: () => registry, fieldValueStyle }, holder);
+  }
+
   function refreshDesignMappingBadges() {
     if (!holder || options.mappingMode) return;
     applyMappingBadges(holder, documentFieldMapping?.rules ?? [], {
@@ -972,6 +1056,7 @@ export function createEditor(options: any = {}) {
     if (documentFieldMapping) {
       snap.fieldMapping = documentFieldMapping;
     }
+    snap.catalogs = catalogProvider.getCatalogs();
     return cloneHistorySnapshot(snap);
   }
 
@@ -1037,7 +1122,15 @@ export function createEditor(options: any = {}) {
     documentFieldMapping = snapshot.fieldMapping
       ? normalizeFieldMappingSpec(snapshot.fieldMapping)
       : null;
+    if (Object.prototype.hasOwnProperty.call(snapshot, 'catalogs')) {
+      catalogProvider.replaceCatalogs(
+        snapshot.catalogs && typeof snapshot.catalogs === 'object'
+          ? snapshot.catalogs
+          : {},
+      );
+    }
     refreshDatabaseSourceTree?.();
+    refreshCatalogPanel?.();
     refreshDesignMappingBadges();
     syncStylesFromPageSetup();
 
@@ -1270,6 +1363,52 @@ export function createEditor(options: any = {}) {
     }
   }
 
+  /**
+   * Materialize a field's template default into section fieldValues + live tokens.
+   * Used when Default text (and similar) changes so design mode shows it without reload.
+   */
+  function applyTemplateDefaultToLiveField(
+    fieldId: any,
+    schema: any,
+    previousSchema: any,
+    ctx: any,
+  ) {
+    const defaultValue = resolveSchemaDefaultValue(schema, { forTemplate: true });
+    const previousDefault = previousSchema
+      ? resolveSchemaDefaultValue(previousSchema, { forTemplate: true })
+      : undefined;
+    const defaultChanged = previousSchema != null && defaultValue !== previousDefault;
+    const emptyOpts = { schema };
+    const shouldApplyStored = (current: any) =>
+      isFieldEmpty(current, emptyOpts) ||
+      (defaultChanged && current === previousDefault);
+
+    const tokenSelector = `.field-token[data-field-id="${CSS.escape(fieldId)}"]`;
+    for (const section of holder.querySelectorAll('.document-section')) {
+      const tool = (section as any).__documentSectionTool;
+      if (!tool?.data) continue;
+      if (!section.querySelector(tokenSelector)) continue;
+      if (!tool.data.fieldValues || typeof tool.data.fieldValues !== 'object') {
+        tool.data.fieldValues = {};
+      }
+      if (shouldApplyStored(tool.data.fieldValues[fieldId])) {
+        tool.data.fieldValues[fieldId] = defaultValue;
+      }
+    }
+
+    for (const token of holder.querySelectorAll(tokenSelector)) {
+      if (!shouldApplyStored(readTokenValue(token))) continue;
+      updateFieldToken(
+        token,
+        defaultValue,
+        // Prefer column/field name so Default text equal to the header label is not
+        // mistaken for an empty placeholder (e.g. defaultText "Hygiene", name "Name").
+        schema?.name ?? token.dataset.placeholder ?? schema?.label,
+        ctx,
+      );
+    }
+  }
+
   async function applySchemaSaveResult(result: any,previousType: any,previousSchema: any) {
     const { fieldId: newFieldId, previousFieldId, schema: updated } = result;
     const idChanged = newFieldId !== previousFieldId;
@@ -1278,7 +1417,7 @@ export function createEditor(options: any = {}) {
     // Compatible inline type change — update schema + tokens without remounting Editor.js.
     if (!idChanged && typeChanged && canRefreshFieldTypeInDom(previousType, updated.type)) {
       const defaultValue = resolveSchemaDefaultValue(updated, { forTemplate: true });
-      let nextSchemas = syncColumnListSourceSettings(previousFieldId, updated, {
+      let nextSchemas = syncColumnCellSettings(previousFieldId, updated, {
         ...registry.getFieldSchemas(),
         [previousFieldId]: updated,
       });
@@ -1313,11 +1452,17 @@ export function createEditor(options: any = {}) {
         wrapper.classList.add(`template-block--${updated.type}`);
       }
 
-      refreshFieldSchemaInDom(previousFieldId, ctx, holder);
-      const cellRef = parseCellFieldId(previousFieldId, registry.getFieldSchemas());
-      if (cellRef) {
+      const cellRef = parseCellFieldId(previousFieldId, nextSchemas);
+      const syncedIds = cellRef
+        ? listColumnCellFieldIds(cellRef.tableFieldId, cellRef.colKey, nextSchemas)
+        : [];
+      const refreshIds = syncedIds.length ? syncedIds : [previousFieldId];
+      for (const id of refreshIds) {
+        refreshFieldSchemaInDom(id, ctx, holder);
+      }
+      if (syncedIds.length) {
         refreshTableColumnStylesForFieldIds(
-          [previousFieldId],
+          syncedIds,
           registry.getFieldSchemas(),
           holder,
           fieldValueStyle,
@@ -1373,19 +1518,47 @@ export function createEditor(options: any = {}) {
         nextBlocks = normalizeRepeaterFieldInBlocks(nextBlocks, newFieldId, updated);
       }
 
+      // Incompatible type changes still remount; field-ID renames stay soft.
+      if (typeChanged || updated.type === 'child') {
+        registry.setFieldSchemas(nextSchemas);
+        options.onSchemaChange?.(registry.getFieldSchemas());
+        syncDocumentFieldMappingNames(
+          nextBlocks,
+          nextSchemas,
+          idChanged ? { [previousFieldId]: newFieldId } : null,
+        );
+        initEditor({
+          time: saved.time,
+          fieldSchemas: registry.getFieldSchemas(),
+          blocks: nextBlocks,
+        });
+        return true;
+      }
+
+      // Soft path: keep Editor.js mounted; remap live DOM + section tool data.
       registry.setFieldSchemas(nextSchemas);
+      registry.setBlocks(nextBlocks);
       options.onSchemaChange?.(registry.getFieldSchemas());
       syncDocumentFieldMappingNames(
         nextBlocks,
         nextSchemas,
         idChanged ? { [previousFieldId]: newFieldId } : null,
       );
+      remapFieldIdsOnLiveDom({ [previousFieldId]: newFieldId });
+      applyMigratedBlocksToLiveTools(nextBlocks);
 
-      initEditor({
-        time: saved.time,
-        fieldSchemas: registry.getFieldSchemas(),
-        blocks: nextBlocks,
-      });
+      if (updated.type === 'table') {
+        const placement = findFieldPlacement(newFieldId, nextBlocks);
+        const sectionValues =
+          (placement.blockIndex >= 0
+            ? nextBlocks[placement.blockIndex]?.data?.fieldValues
+            : null) ?? {};
+        refreshLiveTableFromSchema(newFieldId, sectionValues);
+      } else {
+        refreshFieldSchemaInDom(newFieldId, { getRegistry: () => registry, fieldValueStyle }, holder);
+      }
+
+      scheduleHistoryRecord(true);
       return true;
     }
 
@@ -1417,20 +1590,48 @@ export function createEditor(options: any = {}) {
         nextBlocks = migrated.blocks;
       }
 
-      registry.updateFieldSchema(previousFieldId, updated);
+      const prevName = String(previousSchema.name ?? previousSchema.label ?? '').trim();
+      const nextName = String(updated.name ?? updated.label ?? '').trim();
+      if (prevName && nextName && prevName !== nextName) {
+        const placement = findFieldPlacement(previousFieldId, nextBlocks);
+        nextSchemas = renameFieldNameInFormulas(
+          nextSchemas,
+          placement.sectionName,
+          prevName,
+          nextName,
+        );
+      }
+
       nextSchemas = ensureCellSchemas(updated, previousFieldId, {
         ...nextSchemas,
         [previousFieldId]: updated,
       }, undefined);
       registry.setFieldSchemas(nextSchemas);
+      registry.setBlocks(nextBlocks);
       options.onSchemaChange?.(registry.getFieldSchemas());
       syncDocumentFieldMappingNames(nextBlocks, nextSchemas);
+      applyMigratedBlocksToLiveTools(nextBlocks);
 
-      initEditor({
-        time: saved.time,
-        fieldSchemas: registry.getFieldSchemas(),
-        blocks: nextBlocks,
-      });
+      const placement = findFieldPlacement(previousFieldId, nextBlocks);
+      const sectionValues =
+        (placement.blockIndex >= 0
+          ? nextBlocks[placement.blockIndex]?.data?.fieldValues
+          : null) ?? {};
+
+      if (isTableColumnIdentityUnchanged(previousSchema, updated)) {
+        refreshTableHeadersInDom(holder, {
+          getRegistry: () => registry,
+          fieldSchemas: nextSchemas,
+          fieldValueStyle,
+        });
+        refreshTableCellTokens(holder, { getRegistry: () => registry, fieldValueStyle });
+        refreshFieldSchemaInDom(previousFieldId, { getRegistry: () => registry, fieldValueStyle }, holder);
+        applyTableColumnWidthsToElement(findLiveTableEl(previousFieldId), updated.columns);
+      } else {
+        refreshLiveTableFromSchema(previousFieldId, sectionValues);
+      }
+
+      scheduleHistoryRecord(true);
       return true;
     }
 
@@ -1452,17 +1653,28 @@ export function createEditor(options: any = {}) {
       return true;
     }
 
-    const nextSchemas = syncColumnListSourceSettings(previousFieldId, updated, {
+    const nextSchemas = syncColumnCellSettings(previousFieldId, updated, {
       ...registry.getFieldSchemas(),
       [previousFieldId]: updated,
     });
     registry.setFieldSchemas(nextSchemas);
     options.onSchemaChange?.(registry.getFieldSchemas());
-    refreshFieldSchemaInDom(previousFieldId, { getRegistry: () => registry, fieldValueStyle }, holder);
-    const cellRef = parseCellFieldId(previousFieldId, registry.getFieldSchemas());
-    if (cellRef) {
+    const cellRef = parseCellFieldId(previousFieldId, nextSchemas);
+    const syncedIds = cellRef
+      ? listColumnCellFieldIds(cellRef.tableFieldId, cellRef.colKey, nextSchemas)
+      : [];
+    const refreshIds = syncedIds.length ? syncedIds : [previousFieldId];
+    const ctx = { getRegistry: () => registry, fieldValueStyle };
+    // Keep design canvas in sync with template defaults (e.g. Default text on
+    // read-only table cells). Schema-only refresh re-reads empty DOM tokens and
+    // would leave the column placeholder until a full reload.
+    applyTemplateDefaultToLiveField(previousFieldId, updated, previousSchema, ctx);
+    for (const id of refreshIds) {
+      refreshFieldSchemaInDom(id, ctx, holder);
+    }
+    if (syncedIds.length) {
       refreshTableColumnStylesForFieldIds(
-        [previousFieldId],
+        syncedIds,
         registry.getFieldSchemas(),
         holder,
         fieldValueStyle,
@@ -1778,25 +1990,62 @@ export function createEditor(options: any = {}) {
     const nextBlocks = result.blocks;
 
     registry.setFieldSchemas(nextSchemas);
+    registry.setBlocks(nextBlocks);
     options.onSchemaChange?.(registry.getFieldSchemas());
     selectedSectionBlockIndex = blockIndex;
     syncDocumentFieldMappingNames(nextBlocks, nextSchemas, result.idRenames);
 
-    initEditor({
-      time: saved.time,
-      fieldSchemas: nextSchemas,
-      blocks: nextBlocks,
-      pageSetup: documentPageSetup,
-    });
+    // Soft path: remap live field/table IDs and patch section chrome — no Editor.js remount.
+    propertiesPanel?.cancelPersist?.();
+    remapFieldIdsOnLiveDom(result.idRenames);
+    applyMigratedBlocksToLiveTools(nextBlocks);
+
+    const section =
+      sectionEl ??
+      listEditorBlocks()[blockIndex]?.querySelector('.document-section') ??
+      null;
+    const tool = (section as any)?.__documentSectionTool;
+    if (tool?.applyPropertiesPatch) {
+      tool.applyPropertiesPatch({
+        name,
+        label,
+        repeatable: !!repeatable,
+        hideTitleInPreview: !!hideTitleInPreview,
+        borderTop: !!borderTop,
+        borderBottom: !!borderBottom,
+        eachRowOnNewPage: !!eachRowOnNewPage,
+        keepOnOnePage: !!keepOnOnePage,
+        visibility: visibility ?? null,
+      });
+    }
+
+    for (const index of clearedRepeatableIndexes) {
+      const otherSection = listEditorBlocks()[index]?.querySelector('.document-section');
+      const otherTool = (otherSection as any)?.__documentSectionTool;
+      otherTool?.applyPropertiesPatch?.({ repeatable: false });
+    }
+
+    updateSectionSelectionHighlight();
+    scheduleHistoryRecord(true);
+    options.onChange?.(await getDocument());
 
     if (!designMode || !useDesignPanels) return;
 
-    try {
-      await editor.isReady;
-      await loadSelectedSectionProperties();
-    } catch {
-      // editor not ready
-    }
+    propertiesPanel?.showSection(
+      blockIndex,
+      {
+        name,
+        label,
+        repeatable: !!repeatable,
+        hideTitleInPreview: !!hideTitleInPreview,
+        borderTop: !!borderTop,
+        borderBottom: !!borderBottom,
+        eachRowOnNewPage: !!eachRowOnNewPage,
+        keepOnOnePage: !!keepOnOnePage,
+        visibility: visibility ?? null,
+      },
+      section,
+    );
   }
 
   function openPageSetupPanel() {
@@ -2239,13 +2488,12 @@ export function createEditor(options: any = {}) {
     }
 
     registry.setFieldSchemas(nextSchemas);
+    registry.setBlocks(nextBlocks);
     options.onSchemaChange?.(registry.getFieldSchemas());
     syncDocumentFieldMappingNames(nextBlocks, nextSchemas, idRenames);
-    initEditor({
-      time: saved.time,
-      fieldSchemas: nextSchemas,
-      blocks: nextBlocks,
-    });
+    remapFieldIdsOnLiveDom(idRenames);
+    applyMigratedBlocksToLiveTools(nextBlocks);
+    scheduleHistoryRecord(true);
   }
 
   async function applyRepeaterSchemaUpdate(fieldId: any,schema: any,{ reinit = true }: any = {}) {
@@ -2466,6 +2714,7 @@ export function createEditor(options: any = {}) {
       fieldValueStyle,
       getDocumentTextStyle: () => resolvePageSetupTextStyle(documentPageSetup),
       getProtectFieldsInFillMode: () => documentPageSetup.protectFieldsInFillMode !== false,
+      getProtectTextInFillMode: () => documentPageSetup.protectTextInFillMode !== false,
       getAutoAdvanceFillFields: () => documentPageSetup.autoAdvanceFillFields !== false,
       designMode,
       fillModeFieldHighlight: !designMode && showFieldsInFillMode && !options.mappingMode,
@@ -2611,6 +2860,15 @@ export function createEditor(options: any = {}) {
   }
 
   function initEditor(docData: any) {
+    // Invalidate in-flight property panel loads that still hold the old editor.
+    sectionPropsLoadSeq += 1;
+    // Remount destroys Editor.js content; keep the canvas where the user was.
+    const scrollEl =
+      designEditorScroll ??
+      (typeof holder?.closest === 'function'
+        ? holder.closest('.design-panel__editor-scroll')
+        : null);
+    const savedScrollTop = scrollEl?.scrollTop ?? 0;
     const normalized = normalizeDocument(docData, {
       defaultDocument: options.defaultDocument,
       visionTableFieldId: options.visionTableFieldId,
@@ -2633,6 +2891,13 @@ export function createEditor(options: any = {}) {
     } else if (normalized.fieldMapping) {
       documentFieldMapping = normalizeFieldMappingSpec(normalized.fieldMapping);
     }
+    if (docData && Object.prototype.hasOwnProperty.call(docData, 'catalogs')) {
+      catalogProvider.replaceCatalogs(
+        docData.catalogs && typeof docData.catalogs === 'object' ? docData.catalogs : {},
+      );
+    } else if (normalized.catalogs && typeof normalized.catalogs === 'object') {
+      catalogProvider.replaceCatalogs(normalized.catalogs);
+    }
     // Heal stale section/field names left over from renames before re-init.
     if (documentFieldMapping?.rules?.length) {
       documentFieldMapping = syncFieldMappingSpecToSchema(
@@ -2641,8 +2906,9 @@ export function createEditor(options: any = {}) {
         registry.getFieldSchemas(),
       );
     }
-    // Palette may already exist on re-init; keep Database tab + badges in sync.
+    // Palette may already exist on re-init; keep Database/Catalog tabs + badges in sync.
     refreshDatabaseSourceTree?.();
+    refreshCatalogPanel?.();
     refreshDesignMappingBadges();
     syncStylesFromPageSetup();
 
@@ -2664,6 +2930,11 @@ export function createEditor(options: any = {}) {
     // Must run before EditorJS so our capture listener beats DragNDrop.processDrop
     // (which deletes the selection then crashes in processHTML on text DnD).
     wireEditorJsNativeDropGuard(holder);
+
+    const restoreCanvasScroll = () => {
+      if (!scrollEl || savedScrollTop <= 0) return;
+      scrollEl.scrollTop = savedScrollTop;
+    };
 
     editor = new EditorJSCtor({
       // Pass the element — string IDs fail under LWC shadow DOM (getElementById).
@@ -2692,6 +2963,11 @@ export function createEditor(options: any = {}) {
         } else if (!historyBusy && !documentHistory.isSuspended()) {
           scheduleHistoryRecord(true);
         }
+        // Double rAF: wait until remounted blocks have laid out before restoring.
+        requestAnimationFrame(() => {
+          restoreCanvasScroll();
+          requestAnimationFrame(restoreCanvasScroll);
+        });
       },
     });
 
@@ -2713,6 +2989,10 @@ export function createEditor(options: any = {}) {
       }
       if (documentFieldMapping) {
         doc.fieldMapping = JSON.parse(JSON.stringify(documentFieldMapping));
+      }
+      const catalogs = catalogProvider.getCatalogs();
+      if (hasCatalogEntries(catalogs)) {
+        doc.catalogs = catalogs;
       }
       attachRepeatableInstances(doc);
       return doc;
@@ -2747,6 +3027,10 @@ export function createEditor(options: any = {}) {
     }
     if (documentFieldMapping) {
       doc.fieldMapping = JSON.parse(JSON.stringify(documentFieldMapping));
+    }
+    const catalogs = catalogProvider.getCatalogs();
+    if (hasCatalogEntries(catalogs)) {
+      doc.catalogs = catalogs;
     }
     attachRepeatableInstances(doc);
     return doc;
@@ -2829,8 +3113,20 @@ export function createEditor(options: any = {}) {
       });
       scheduleHistoryRecord();
     },
+    getCatalogs: () => catalogProvider.getCatalogs(),
+    onCatalogsChange: (catalogs: any) => {
+      catalogProvider.replaceCatalogs(catalogs ?? {});
+      refreshCatalogPanel?.();
+      scheduleHistoryRecord(true);
+      const fieldId = propertiesPanel?.getCurrentFieldId?.();
+      if (fieldId && propertiesPanel?.getMode?.() === 'field') {
+        void loadFieldProperties(fieldId);
+      }
+      void getDocument().then((doc: any) => options.onChange?.(doc));
+    },
   });
   refreshDatabaseSourceTree = () => palette.refreshDatabase();
+  refreshCatalogPanel = () => palette.refreshCatalogs();
 
   // Declared later on the public instance; Preview chrome must use the same
   // mapping-aware path (nested $values rows), not a bare getDocument() open.
@@ -2860,9 +3156,11 @@ export function createEditor(options: any = {}) {
         const previousSchema = registry.getFieldSchemas()[result.previousFieldId];
         const previousType = previousSchema?.type;
         if (!previousSchema || !previousType) return;
-        const widthOnly = isTableWidthOnlyChange(previousSchema, result.schema);
         const ok = await applySchemaSaveResult(result, previousType, previousSchema);
-        if (ok && !widthOnly) await loadFieldProperties(result.fieldId);
+        // Soft updates keep the properties panel mounted; only rebind when the ID changed.
+        if (ok && result.fieldId !== result.previousFieldId) {
+          await loadFieldProperties(result.fieldId);
+        }
       },
       onLiveTableColumnWidths: applyLiveTableColumnWidths,
       onSaveSection: handleSaveSection,
@@ -2936,9 +3234,13 @@ export function createEditor(options: any = {}) {
   async function loadSelectedSectionProperties(sectionEl: any = null) {
     if (selectedSectionBlockIndex < 0 || !propertiesPanel || !editor) return;
 
+    const ed = editor;
+    const seq = ++sectionPropsLoadSeq;
     try {
-      await editor.isReady;
-      const saved = await editor.save();
+      await ed.isReady;
+      if (seq !== sectionPropsLoadSeq || editor !== ed) return;
+      const saved = await ed.save();
+      if (seq !== sectionPropsLoadSeq || editor !== ed) return;
       const block = saved.blocks?.[selectedSectionBlockIndex];
       if (block?.type !== 'documentSection') return;
 
@@ -3116,7 +3418,7 @@ export function createEditor(options: any = {}) {
       tokens.find((t: any) => t.classList.contains('field-token--column-anchor')) ?? tokens[0];
     const colKey = String(token?.dataset?.colKey ?? '').trim();
     const label = colKey ? `“${colKey}”` : 'Table column';
-    return `${label} column selected — formatting applies to the whole column.`;
+    return `${label} column selected — formatting and read-only apply to the whole column.`;
   }
 
   function applyDisplayStyleToFieldIds(fieldIds: any,normalized: any) {
@@ -3303,6 +3605,14 @@ export function createEditor(options: any = {}) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.defaultPrevented) return;
     if (shouldIgnoreStructureDeleteKey(e)) return;
+
+    // Caret is in prose — never steal Backspace/Delete for structure chrome.
+    // Clear any stale Section/Table/Columns selection so text editing works.
+    const focusTarget = eventFocusTarget(e);
+    if (shouldClearObjectSelectionForTextTarget(focusTarget)) {
+      clearObjectSelectionForTextEdit();
+      return;
+    }
 
     if (selectedColumnsEl?.isConnected) {
       e.preventDefault();
