@@ -850,6 +850,11 @@ export interface CreateEditorUiOptions {
   showFieldsInFillMode?: boolean;
   /** Default field highlight colors when page setup has no fieldHighlight. */
   fieldHighlight?: FieldHighlightStyle;
+  /**
+   * When true, enable Voice fill in fill mode (open-questions panel + speech).
+   * Uses Web Speech API by default; inject a custom adapter via `speechAdapter`.
+   */
+  voiceFill?: boolean;
 }
 
 export type FormulaFunctionKind = 'scalar' | 'aggregate';
@@ -947,6 +952,11 @@ export interface CreateEditorOptions {
   formulaFunctions?: FormulaFunctionDef[];
   pickers?: Partial<PickerCallbacks>;
   ui?: CreateEditorUiOptions;
+  /**
+   * Optional speech adapter for Voice fill (`ui.voiceFill`).
+   * Defaults to Web Speech API when omitted.
+   */
+  speechAdapter?: unknown;
   onChange?: (doc: EditorDocument) => void;
   onSchemaChange?: (fieldSchemas: Record<string, FieldSchema>) => void;
   onError?: (error: Error) => void;
@@ -966,6 +976,10 @@ export interface EditorToolConfig extends PickerCallbacks {
   onEditSchema: (fieldId: string) => void;
   onDeleteSchema: (fieldId: string) => void;
   onSectionNameChange?: () => void;
+  /** When true, fill-mode field activation does not open picker dialogs. */
+  shouldSuppressFillPicker?: () => boolean;
+  /** Canvas/keyboard field select while Voice fill is active. */
+  onVoiceFillFieldSelect?: (fieldId: string, token: HTMLElement) => void;
 }
 
 export interface DocEditorInstance {
@@ -990,7 +1004,17 @@ export interface DocEditorInstance {
   documentActions: {
     element: HTMLElement;
     setBusy(busy: boolean): void;
+    setOnVoiceFill?(handler: (() => void) | null): void;
+    setVoiceActive?(active: boolean): void;
   };
+  /** Voice fill controller when `ui.voiceFill` is enabled; otherwise null. */
+  voiceFill: {
+    open(): void;
+    close(): void;
+    toggle(): void;
+    isOpen(): boolean;
+    refresh(): void;
+  } | null;
   readonly ready: Promise<void>;
   getDocument(): Promise<EditorDocument>;
   save(): Promise<EditorDocument>;

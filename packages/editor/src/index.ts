@@ -298,3 +298,54 @@ export {
 } from './fields/field-selection.js';
 export { showNotification } from './ui/notification.js';
 export { defineDocEditorElement } from './web-component.js';
+
+export {
+  createWebSpeechAdapter,
+  createStubSpeechAdapter,
+} from './voice/speech-to-text.js';
+export type {
+  SpeechToTextAdapter,
+  SpeechToTextHandlers,
+  SpeechToTextResult,
+  SpeechToTextStatus,
+  SpeechToTextStartOptions,
+} from './voice/speech-to-text.js';
+export {
+  matchSpokenFieldLabel,
+  buildLabelMatchCandidates,
+} from './voice/label-matcher.js';
+export type {
+  LabelMatchCandidate,
+  LabelMatchResult,
+} from './voice/label-matcher.js';
+export { resolveSpokenAnswer } from './voice/answer-resolver.js';
+export type {
+  AnswerResolveResult,
+  AnswerResolveOptions,
+  AnswerResolveStatus,
+  AnswerResolverItem,
+} from './voice/answer-resolver.js';
+export { setFillFieldValue } from './voice/set-fill-field-value.js';
+export {
+  createVoiceFillController,
+  VOICE_FILL_LANGUAGES,
+} from './voice/voice-fill-controller.js';
+export { flattenTreeToAnswerItems } from './voice/tree-answer-items.js';
+export type {
+  VoiceFillController,
+  VoiceFillControllerOptions,
+  VoiceFillPhase,
+  VoiceFillSnapshot,
+  VoiceFillOption,
+  VoiceFillLanguageOption,
+} from './voice/voice-fill-controller.js';
+export { createVoiceFillPanel } from './ui/voice-fill-panel.js';
+export {
+  normalizeSpeechText,
+  expandOptionSpeechAliases,
+  parseSpeechNumber,
+  splitBilingualLabel,
+  speechSimilarity,
+  bestSpeechSimilarity,
+  stemSpeechToken,
+} from './voice/normalize-speech.js';

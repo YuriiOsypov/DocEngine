@@ -1213,8 +1213,7 @@ body.document-columns-col-resize-active .field-token {
 
 /* Fill mode: soft pills driven by Empty field style (--me-field-fill-*).
    Readonly stays inert plain text while filling ("Read-only when filling"). */
-.editor-holder--show-fields .document-section__body .field-token:not(.field-token--design):not(.field-token--computed):not(.field-token--readonly):not(.field-token--repeater):not(.field-token--image):not(.field-token--html):not(.field-token--required-missing),
-.editor-holder--show-fields .vision-table .field-token--cell:not(.field-token--design):not(.field-token--computed):not(.field-token--readonly):not(.field-token--required-missing) {
+.editor-holder--show-fields .document-section__body .field-token:not(.field-token--design):not(.field-token--computed):not(.field-token--readonly):not(.field-token--repeater):not(.field-token--image):not(.field-token--html):not(.field-token--required-missing) {
   text-decoration: none;
   cursor: pointer;
   display: inline;
@@ -1226,6 +1225,21 @@ body.document-columns-col-resize-active .field-token {
   font-style: normal;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
+}
+
+/* Fill mode table cells: match design-mode full cell width (not stubby pills). */
+.editor-holder--show-fields .vision-table .field-token--cell:not(.field-token--design):not(.field-token--computed):not(.field-token--readonly):not(.field-token--required-missing) {
+  text-decoration: none;
+  cursor: pointer;
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--me-field-fill-bg, #F0FDFA);
+  color: var(--me-field-fill-color, #0000FF);
+  font-weight: var(--me-field-fill-font-weight, 500);
+  font-style: normal;
 }
 
 /* Mapping mode: include readonly so mapped/source-dropped fields stay visible as fields. */
@@ -1346,8 +1360,7 @@ body.document-columns-col-resize-active .field-token {
   box-shadow: 0 0 0 1px var(--me-primary, #0d9488);
 }
 
-.editor-holder--show-fields .document-section__body .field-token:not(.field-token--design).field-token--required-missing,
-.editor-holder--show-fields .vision-table .field-token--cell:not(.field-token--design).field-token--required-missing {
+.editor-holder--show-fields .document-section__body .field-token:not(.field-token--design).field-token--required-missing {
   background: #fff3cd;
   color: #8a6400;
   font-weight: 500;
@@ -1356,6 +1369,20 @@ body.document-columns-col-resize-active .field-token {
   outline-offset: 1px;
   border-radius: 999px;
   padding: 1px 7px;
+}
+
+.editor-holder--show-fields .vision-table .field-token--cell:not(.field-token--design).field-token--required-missing {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  background: #fff3cd;
+  color: #8a6400;
+  font-weight: 500;
+  text-decoration: none;
+  outline: 2px solid #e6a800;
+  outline-offset: 0;
+  border-radius: 4px;
+  padding: 2px 6px;
 }
 
 /* Fill mode: readonly/computed stay plain document text (no soft pills). */
@@ -2659,10 +2686,23 @@ body.modal-move-active {
   gap: 6px;
 }
 
-.document-actions__btn--preview svg {
+.document-actions__btn--preview svg,
+.document-actions__btn--voice svg {
   width: 14px;
   height: 14px;
   flex-shrink: 0;
+}
+
+.document-actions__btn--voice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.document-actions__btn--voice.is-active {
+  background: var(--me-primary-soft, #ccfbf1);
+  border-color: var(--me-primary, #0d9488);
+  color: var(--me-primary, #0d9488);
 }
 
 .document-actions__btn--icon {
@@ -3298,11 +3338,360 @@ body.design-mode--panels .field-palette--vertical {
   overflow: hidden;
 }
 
-.design-panel--right .properties-panel {
+.design-panel--right .properties-panel,
+.design-panel--right .voice-fill-panel {
   flex: 1 1 0;
   min-height: 0;
   height: 100%;
   align-self: stretch;
+}
+
+/* HTML [hidden] can be overridden by author display rules — force hide. */
+.properties-panel.is-voice-fill-hidden,
+.properties-panel[hidden],
+.voice-fill-panel.is-voice-fill-hidden,
+.voice-fill-panel[hidden] {
+  display: none !important;
+}
+
+/* Fill mode: show only the right rail for Voice fill (left + design properties stay hidden). */
+.design-shell.design-shell--voice-fill:not(.design-shell--active) {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr)
+    5px
+    var(--me-design-shell-right, 300px);
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.design-shell.design-shell--voice-fill:not(.design-shell--active) > .design-panel--left,
+.design-shell.design-shell--voice-fill:not(.design-shell--active) > .design-shell-splitter:nth-child(2) {
+  display: none;
+}
+
+.design-shell.design-shell--voice-fill:not(.design-shell--active) > .design-panel--right,
+.design-shell.design-shell--voice-fill:not(.design-shell--active) > .design-shell-splitter:nth-child(4) {
+  display: flex;
+}
+
+.design-shell.design-shell--voice-fill:not(.design-shell--active) .design-panel--right {
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border-left: 1px solid var(--me-border, #d4d4d8);
+}
+
+.page > .design-shell.design-shell--voice-fill:not(.design-shell--active) {
+  flex: 1 1 0;
+  min-height: 0;
+  height: auto;
+  overflow: hidden;
+}
+
+.page > .design-shell.design-shell--voice-fill:not(.design-shell--active) .design-panel--center {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.page > .design-shell.design-shell--voice-fill:not(.design-shell--active) .design-panel__editor-scroll {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.voice-fill-host {
+  position: sticky;
+  top: 12px;
+  width: min(320px, 36vw);
+  max-height: calc(100vh - 24px);
+  margin-left: 12px;
+  flex-shrink: 0;
+  overflow: auto;
+  border: 1px solid var(--me-border, #d4d4d8);
+  border-radius: 8px;
+  background: var(--me-surface-0, #fff);
+}
+
+.voice-fill-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  background: var(--me-surface-0, #fff);
+  font-size: 13px;
+  color: var(--me-text, #1f2937);
+}
+
+.voice-fill-panel__header {
+  flex-shrink: 0;
+  padding: 12px 14px 8px;
+  border-bottom: 1px solid var(--me-border, #e5e7eb);
+}
+
+.voice-fill-panel__header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.voice-fill-panel__title {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.voice-fill-panel__close {
+  min-width: 28px;
+  padding: 2px 8px;
+  line-height: 1.2;
+}
+
+.voice-fill-panel__lang {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.voice-fill-panel__lang-label {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--me-text-muted, #64748b);
+}
+
+.voice-fill-panel__lang-select {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  padding: 4px 8px;
+  border: 1px solid var(--me-border, #e5e7eb);
+  border-radius: 6px;
+  background: var(--me-surface-0, #fff);
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+}
+
+.voice-fill-panel__status {
+  margin: 8px 0 0;
+  color: var(--me-text-muted, #64748b);
+  line-height: 1.35;
+}
+
+.voice-fill-panel__body {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 10px 14px 16px;
+}
+
+.voice-fill-panel__section {
+  margin-bottom: 14px;
+}
+
+.voice-fill-panel__section-title {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--me-text-muted, #64748b);
+}
+
+.voice-fill-panel__mic-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-weight: 500;
+}
+
+.voice-fill-panel__mic-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--me-border, #cbd5e1);
+}
+
+.voice-fill-panel__mic-dot--live {
+  background: #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2);
+}
+
+.voice-fill-panel__mic-dot--paused {
+  background: #f59e0b;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
+}
+
+.voice-fill-panel__footer {
+  flex-shrink: 0;
+  margin-top: auto;
+  padding: 12px 14px 16px;
+  border-top: 1px solid var(--me-border, #e5e7eb);
+  background: var(--me-surface-0, #fff);
+}
+
+.voice-fill-panel__suspend {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  padding: 14px 16px;
+  border: none;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+}
+
+.voice-fill-panel__suspend:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.voice-fill-panel__suspend--pause {
+  color: #fff;
+  background: #ea580c;
+  box-shadow: 0 2px 0 #c2410c, 0 6px 16px rgba(234, 88, 12, 0.35);
+}
+
+.voice-fill-panel__suspend--pause:hover:not(:disabled) {
+  background: #f97316;
+}
+
+.voice-fill-panel__suspend--resume {
+  color: #0f172a;
+  background: #facc15;
+  box-shadow: 0 2px 0 #ca8a04, 0 6px 16px rgba(250, 204, 21, 0.45);
+}
+
+.voice-fill-panel__suspend--resume:hover:not(:disabled) {
+  background: #fde047;
+}
+
+.voice-fill-panel__suspend:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.voice-fill-panel--suspended .voice-fill-panel__transcript {
+  color: var(--me-text-muted, #64748b);
+  font-style: italic;
+}
+
+.voice-fill-panel__transcript {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--me-surface-50, #f8fafc);
+  border: 1px solid var(--me-border, #e5e7eb);
+  min-height: 2.4em;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.voice-fill-panel__field {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--me-primary-soft, #f0fdfa);
+  border: 1px solid var(--me-primary, #0d9488);
+}
+
+.voice-fill-panel__field-caption {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--me-text-muted, #64748b);
+}
+
+.voice-fill-panel__field-label {
+  margin: 4px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.voice-fill-panel__hint {
+  margin: 10px 0 0;
+  color: var(--me-text-muted, #64748b);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.voice-fill-panel__options {
+  margin-top: 12px;
+}
+
+.voice-fill-panel__option-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 220px;
+  overflow: auto;
+}
+
+.voice-fill-panel__option-list--multi {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 2px;
+}
+
+.voice-fill-panel__option-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  border: 1px solid var(--me-border, #d4d4d8);
+  border-radius: 999px;
+  background: var(--me-surface-0, #fff);
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  line-height: 1.2;
+}
+
+.voice-fill-panel__option-btn:hover,
+.voice-fill-panel__option-btn.is-selected {
+  border-color: var(--me-primary, #0d9488);
+  background: var(--me-primary-soft, #f0fdfa);
+}
+
+.voice-fill-panel__check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.voice-fill-panel__check:hover,
+.voice-fill-panel__check.is-selected {
+  background: var(--me-primary-soft, #f0fdfa);
+}
+
+.voice-fill-panel__check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: var(--me-primary, #0d9488);
+  cursor: pointer;
 }
 
 .design-shell-splitter {
@@ -5687,3 +6076,5 @@ body.field-mapping-split-active {
 .doc-shell .editor-holder--fill-page .codex-editor__redactor {
   padding: 0 !important;
 }
+
+/* Fill-mode phone/tablet overrides live in themes/bridge.css (loaded after this file). */

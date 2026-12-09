@@ -3697,6 +3697,17 @@ export async function pickFillFieldFromToken(
       ? token.closest('.codex-editor, .editor-holder, [data-docengine-editor]')
       : null) ??
     document;
+
+  // Voice fill: canvas/keyboard select sets answer context — never open picker dialogs.
+  if (
+    typeof callbacks.shouldSuppressFillPicker === 'function' &&
+    callbacks.shouldSuppressFillPicker()
+  ) {
+    setFillFieldFocus(token, holder);
+    callbacks.onVoiceFillFieldSelect?.(fieldId, token);
+    return undefined;
+  }
+
   setFillFieldFocus(token, holder);
 
   const fromDom = readTokenValue(token);

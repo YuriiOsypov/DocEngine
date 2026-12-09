@@ -41,6 +41,9 @@ import {
   repeaterHasTemplate,
 } from './core/repeater-io.js';
 import { createDocumentActions } from './ui/document-actions.js';
+import { createVoiceFillPanel } from './ui/voice-fill-panel.js';
+import { createVoiceFillController } from './voice/voice-fill-controller.js';
+import type { SpeechToTextAdapter } from './voice/speech-to-text.js';
 import { DEFAULT_FIELD_VALUE_STYLE_OPTIONS, DOCUMENT_TABLE_TEXT_STYLE } from './core/document-display-defaults.js';
 import { cloneHistorySnapshot, createDocumentHistory } from './core/document-history.js';
 import {
@@ -559,6 +562,11 @@ export function createEditor(options: any = {}) {
   const useDesignPanels = ui.designLayout === 'panels';
 
   let designShell: any = null;
+  let voiceFillController: ReturnType<typeof createVoiceFillController> | null = null;
+  let voiceFillPanelApi: ReturnType<typeof createVoiceFillPanel> | null = null;
+  let voiceFillHost: HTMLElement | null = null;
+  /** Set after createDocumentActions — used by syncDesignChromeVisibility. */
+  let documentActions: ReturnType<typeof createDocumentActions> | null = null;
   let propertiesPanel: any = null;
   let selectedSectionBlockIndex = -1;
   let selectedColumnsEl: any = null;
@@ -614,10 +622,30 @@ export function createEditor(options: any = {}) {
     });
   }
 
+  let voiceFillOpen = false;
+
+  function syncVoiceFillShellVisibility() {
+    if (!designShell) return;
+    const showVoiceRail = !designMode && voiceFillOpen && !!ui.voiceFill;
+    designShell.element.classList.toggle('design-shell--voice-fill', showVoiceRail);
+    if (propertiesPanel?.element) {
+      // Author CSS can override the HTML [hidden] attribute — use a class too.
+      propertiesPanel.element.hidden = showVoiceRail;
+      propertiesPanel.element.classList.toggle('is-voice-fill-hidden', showVoiceRail);
+    }
+    if (voiceFillPanelApi?.element) {
+      voiceFillPanelApi.element.hidden = !showVoiceRail;
+      voiceFillPanelApi.element.classList.toggle('is-voice-fill-hidden', !showVoiceRail);
+    }
+  }
+
   function syncDesignChromeVisibility() {
     if (useDesignPanels) {
       if (designMode) {
         designShell?.show();
+        voiceFillOpen = false;
+        voiceFillController?.closePanel();
+        documentActions?.setVoiceActive?.(false);
       } else {
         designShell?.hide();
         propertiesPanel?.showEmpty();
@@ -626,9 +654,20 @@ export function createEditor(options: any = {}) {
         updateSectionSelectionHighlight();
       }
       if (designToolbarWrap) designToolbarWrap.hidden = !designMode;
+      syncVoiceFillShellVisibility();
     }
     // Format toolbar is design-only; Preview lives in document actions / host chrome.
     if (richTextToolbar?.element) richTextToolbar.element.hidden = !designMode;
+    // Voice is fill-mode only.
+    if (documentActions?.setOnVoiceFill && ui.voiceFill) {
+      documentActions.setOnVoiceFill(
+        designMode
+          ? null
+          : () => {
+              voiceFillController?.togglePanel();
+            },
+      );
+    }
     syncShowFieldsHighlight();
   }
 
@@ -2739,6 +2778,11 @@ export function createEditor(options: any = {}) {
       allocateSectionName,
       onSectionDataChange: syncSectionDataToRegistry,
       onFieldValueChange: refreshSectionVisibility,
+      shouldSuppressFillPicker: () =>
+        !designMode && !!ui.voiceFill && !!voiceFillController?.isOpen(),
+      onVoiceFillFieldSelect: (fieldId: string, token: HTMLElement) => {
+        voiceFillController?.selectQuestion(fieldId, token);
+      },
       onSchemaChange: (schemas: any) => options.onSchemaChange?.(schemas),
       onTableColumnWidthsChange: handleTableColumnWidthsChange,
       onTableColumnWidthsPreview: handleTableColumnWidthsPreview,
@@ -3140,7 +3184,7 @@ export function createEditor(options: any = {}) {
   // mapping-aware path (nested $values rows), not a bare getDocument() open.
   let runPreview: (options?: any) => Promise<void> = async () => {};
 
-  const documentActions = createDocumentActions({
+  documentActions = createDocumentActions({
     onPreview: ui.showPreview === false ? null : () => {
       void runPreview().catch((err: any) => {
         showNotification(err?.message ?? 'Preview failed.', { type: 'error' });
@@ -3223,6 +3267,60 @@ export function createEditor(options: any = {}) {
         'before-holder',
       );
     }
+  }
+
+  if (ui.voiceFill) {
+    voiceFillController = createVoiceFillController({
+      holder,
+      getFieldSchemas: () => registry.getFieldSchemas(),
+      getRegistry: () => registry,
+      getCatalogs: () => registry.catalogs ?? null,
+      fieldValueStyle,
+      speechAdapter: (options.speechAdapter as SpeechToTextAdapter | undefined) ?? null,
+      onChange: (snapshot) => {
+        voiceFillOpen = snapshot.open;
+        documentActions?.setVoiceActive?.(snapshot.open);
+        voiceFillPanelApi?.render(snapshot);
+        syncVoiceFillShellVisibility();
+        if (voiceFillHost && !useDesignPanels) {
+          voiceFillHost.hidden = !snapshot.open;
+        }
+      },
+      onAfterCommit: async () => {
+        try {
+          if (editor) {
+            await editor.isReady;
+            await editor.save();
+          }
+        } catch {
+          // ignore
+        }
+        scheduleHistoryRecord();
+        voiceFillController?.refresh();
+      },
+    });
+    voiceFillPanelApi = createVoiceFillPanel(voiceFillController);
+
+    if (useDesignPanels && designShell) {
+      designShell.rightPanel.appendChild(voiceFillPanelApi.element);
+      designShell.rightPanel.setAttribute('aria-label', 'Properties or Voice fill');
+    } else {
+      voiceFillHost = document.createElement('aside');
+      voiceFillHost.className = 'voice-fill-host';
+      voiceFillHost.hidden = true;
+      voiceFillHost.appendChild(voiceFillPanelApi.element);
+      const parent = holder.parentElement;
+      if (parent) parent.insertBefore(voiceFillHost, holder.nextSibling);
+      else holder.after(voiceFillHost);
+    }
+
+    documentActions?.setOnVoiceFill(
+      designMode
+        ? null
+        : () => {
+            voiceFillController?.togglePanel();
+          },
+    );
   }
 
   function getSelectedDesignFieldTokens() {
@@ -3842,6 +3940,15 @@ export function createEditor(options: any = {}) {
     palette,
     richTextToolbar,
     documentActions,
+    voiceFill: voiceFillController
+      ? {
+          open: () => voiceFillController!.openPanel(),
+          close: () => voiceFillController!.closePanel(),
+          toggle: () => voiceFillController!.togglePanel(),
+          isOpen: () => voiceFillController!.isOpen(),
+          refresh: () => voiceFillController!.refresh(),
+        }
+      : null,
 
     get ready() {
       return editor?.isReady ?? Promise.resolve();
@@ -4157,7 +4264,10 @@ export function createEditor(options: any = {}) {
       }
       designEditorScroll?.remove();
       designShell?.destroy();
-      documentActions.element.remove();
+      voiceFillController?.destroy();
+      voiceFillPanelApi?.destroy();
+      voiceFillHost?.remove();
+      documentActions?.element.remove();
       detachRegistryFromHolder(holder);
     },
   };

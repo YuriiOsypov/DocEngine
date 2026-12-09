@@ -6,6 +6,15 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
   root: __dirname,
+  server: {
+    // Listen on all interfaces so phones/tablets on 192.168.1.* can open the demo.
+    host: true,
+    port: 5173,
+  },
+  preview: {
+    host: true,
+    port: 4173,
+  },
   resolve: {
     alias: [
       {

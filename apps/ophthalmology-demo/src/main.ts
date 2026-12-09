@@ -41,6 +41,7 @@ let docEngine = createEditor({
     designLayout: 'panels',
     documentActionsContainer: '.page-actions__document',
     pdfFilename: 'ophthalmology-document.pdf',
+    voiceFill: true,
   },
 
   imageUpload: {
