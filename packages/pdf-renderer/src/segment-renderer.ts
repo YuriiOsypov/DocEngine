@@ -788,12 +788,19 @@ export function buildPdfTableBodyRows(tableId: any, ctx: PdfRenderContext, segme
       const cellId = cellFieldId(tableId, row.key, col.key);
       const cellSchema = ctx.fieldSchemas[cellId];
       const value = resolveFieldValue(cellId, ctx.fieldValues, ctx.fieldSchemas, ctx.blocks);
-      const label = cellSchema?.name ?? col.name ?? cellSchema?.label ?? col.label ?? col.key;
+      const schemaName = String(cellSchema?.name ?? '').trim();
+      const label =
+        (schemaName && schemaName !== cellId ? schemaName : '') ||
+        col.name ||
+        cellSchema?.label ||
+        col.label ||
+        col.key;
       const placeholderLabels = [
-        cellSchema?.name,
+        schemaName && schemaName !== cellId ? schemaName : null,
         col.name,
         cellSchema?.label,
         col.label,
+        cellId,
       ].filter(Boolean);
       const countsTowardHideEmpty =
         !hideEmpty ||

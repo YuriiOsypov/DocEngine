@@ -183,6 +183,41 @@ describe('table cell empty placeholder uses column field name', () => {
     assert.equal((token.textContent ?? '').trim(), 'Level');
     assert.equal(token.dataset.placeholder, 'Level');
   });
+
+  it('shows column name when cell schema.name is the full field id path', () => {
+    const tableIdPath = 'invoice_lines';
+    const schemas = {
+      [tableIdPath]: {
+        type: 'table',
+        label: 'Lines',
+        name: 'Lines',
+        columns: [
+          { key: 'item', label: 'Item', name: 'Item' },
+          { key: 'qty', label: 'Qty', name: 'Qty' },
+        ],
+        rows: [{ key: 'row1', label: '' }],
+      },
+      [`${tableIdPath}_row1_item`]: {
+        type: 'choice',
+        label: 'Item',
+        name: `${tableIdPath}_row1_item`,
+      },
+      [`${tableIdPath}_row1_qty`]: {
+        type: 'integer',
+        label: 'Qty',
+        name: `${tableIdPath}_row1_qty`,
+      },
+    };
+    const table = buildTableElement(tableIdPath, {}, {
+      designMode: true,
+      fieldSchemas: schemas,
+      tableRows: [{ key: 'row1', label: '' }],
+    });
+    const cells = [...table.querySelectorAll('.field-token--cell')];
+    assert.equal(cells.length, 2);
+    assert.equal(cells[0].textContent, 'Item');
+    assert.equal(cells[1].textContent, 'Qty');
+  });
 });
 
 describe('table column widths', () => {

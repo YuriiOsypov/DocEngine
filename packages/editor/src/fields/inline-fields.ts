@@ -282,14 +282,29 @@ export function getFieldDisplayLabel(fieldId: any, placeholder: any, context: an
   // Table cells: prefer the column field name over the long header label stored
   // as schema.label (and over a placeholder that accidentally equals that header).
   if (context?.isTableCell) {
-    const schema =
-      registryFrom(context)?.getFieldSchemas()?.[fieldId] ??
-      context?.fieldSchemas?.[fieldId];
+    const schemas =
+      registryFrom(context)?.getFieldSchemas() ??
+      context?.fieldSchemas ??
+      {};
+    const schema = schemas[fieldId];
     const schemaName = String(schema?.name ?? '').trim();
     const schemaLabel = String(schema?.label ?? '').trim();
     const ph = String(placeholder ?? '').trim();
-    if (schemaName && (!ph || ph === schemaLabel)) return schemaName;
-    const name = ph || schemaName || def?.label || fieldId;
+    const fieldIdStr = String(fieldId ?? '').trim();
+    // Ignore names that are just the storage id (full path like table_row1_col).
+    const usableSchemaName =
+      schemaName && schemaName !== fieldIdStr ? schemaName : '';
+    const cellRef = parseCellFieldId(fieldId, schemas);
+    const col = cellRef
+      ? schemas[cellRef.tableFieldId]?.columns?.find((c: any) => c.key === cellRef.colKey)
+      : null;
+    const columnName = String(col?.name ?? col?.label ?? '').trim();
+    const preferredName = usableSchemaName || columnName;
+    if (preferredName && (!ph || ph === schemaLabel || ph === fieldIdStr || ph === schemaName)) {
+      return preferredName;
+    }
+    const name =
+      (ph && ph !== fieldIdStr ? ph : '') || preferredName || def?.label || fieldId;
     return String(name).trim() || fieldId;
   }
   const label = def?.label || placeholder || fieldId;
