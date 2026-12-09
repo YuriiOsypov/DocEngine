@@ -15,7 +15,6 @@ const ACTION_SVG_ATTRS =
   'xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
 
 const CATALOG_ACTION_ICONS = {
-  edit: `<svg ${ACTION_SVG_ATTRS}><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`,
   rename: `<svg ${ACTION_SVG_ATTRS}><path d="M4 20h16"/><path d="m6 16 6-12 6 12"/><path d="M8 12h8"/></svg>`,
   delete: `<svg ${ACTION_SVG_ATTRS}><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>`,
 };
@@ -54,7 +53,6 @@ function catalogItemHtml(kind: 'list' | 'tree', id: string, entry: any) {
         </span>
       </button>
       <div class="field-palette__catalog-item-actions">
-        <button type="button" class="field-palette__catalog-icon-btn" data-action="edit" title="Edit" aria-label="Edit">${CATALOG_ACTION_ICONS.edit}</button>
         <button type="button" class="field-palette__catalog-icon-btn" data-action="rename" title="Rename" aria-label="Rename">${CATALOG_ACTION_ICONS.rename}</button>
         <button type="button" class="field-palette__catalog-icon-btn field-palette__catalog-icon-btn--danger" data-action="delete" title="Delete" aria-label="Delete">${CATALOG_ACTION_ICONS.delete}</button>
       </div>
