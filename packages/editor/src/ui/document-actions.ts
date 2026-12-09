@@ -19,20 +19,7 @@ export function createDocumentActions({
   let voiceHandler: (() => void) | null = onVoiceFill ?? null;
   let voiceActive = false;
 
-  const btnPreview = document.createElement('button');
-  btnPreview.type = 'button';
-  btnPreview.className = 'btn btn-sm document-actions__btn document-actions__btn--preview';
-  btnPreview.innerHTML = `${ACTION_ICONS.preview}<span>Preview</span>`;
-  btnPreview.title = 'Preview document';
-  btnPreview.setAttribute('aria-label', 'Preview document');
-  btnPreview.hidden = !previewHandler;
-  btnPreview.addEventListener('click', (e: any) => {
-    e.preventDefault();
-    e.stopPropagation();
-    previewHandler?.();
-  });
-  bar.appendChild(btnPreview);
-
+  // Voice first (left of Preview) so it sits next to Design mode in host chrome.
   const btnVoice = document.createElement('button');
   btnVoice.type = 'button';
   btnVoice.className = 'btn btn-sm document-actions__btn document-actions__btn--voice';
@@ -47,6 +34,20 @@ export function createDocumentActions({
     voiceHandler?.();
   });
   bar.appendChild(btnVoice);
+
+  const btnPreview = document.createElement('button');
+  btnPreview.type = 'button';
+  btnPreview.className = 'btn btn-sm document-actions__btn document-actions__btn--preview';
+  btnPreview.innerHTML = `${ACTION_ICONS.preview}<span>Preview</span>`;
+  btnPreview.title = 'Preview document';
+  btnPreview.setAttribute('aria-label', 'Preview document');
+  btnPreview.hidden = !previewHandler;
+  btnPreview.addEventListener('click', (e: any) => {
+    e.preventDefault();
+    e.stopPropagation();
+    previewHandler?.();
+  });
+  bar.appendChild(btnPreview);
 
   function syncBarVisibility() {
     bar.hidden = !previewHandler && !voiceHandler;
