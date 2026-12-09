@@ -1168,17 +1168,18 @@ body:has(.page > .design-shell:not(.design-shell--active)) {
   background: transparent;
 }
 
-/* Field picker — command palette (Spotlight-style) */
+/* Field picker — command palette (Spotlight-style).
+   No dim scrim: fill users need to read the related field label on the canvas. */
 .modal-overlay--palette {
   align-items: flex-start;
   justify-content: center;
   padding-top: min(12vh, 96px);
-  background: rgba(15, 23, 42, 0.28);
+  background: transparent;
 }
 
-/* Dim chrome (header/footer) while a field dialog covers the full Lightning shell. */
+/* Cover the full Lightning shell without dimming the document. */
 .modal-overlay--palette.modal-overlay--contained {
-  background: rgba(15, 23, 42, 0.28);
+  background: transparent;
   z-index: 100;
 }
 
