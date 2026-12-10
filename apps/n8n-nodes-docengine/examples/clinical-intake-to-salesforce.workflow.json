@@ -1,0 +1,156 @@
+{
+  "name": "DocEngine — Clinical Intake → Salesforce",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "description": "Parse DocEngine filled JSON (catalog ids) and create Clinical_Intake__c in Salesforce."
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "api/v1/clinical-intake",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "wh-clinical-intake",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "docengine-clinical-intake",
+      "notesInFlow": true,
+      "notes": "POST filled DocEngine document. Body may be the filled JSON directly, or { document|filled|values, formId, templateId, submissionId }."
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "/**\r\n * DocEngine filled values → Clinical_Intake__c field map.\r\n * Used by clinical-intake-to-salesforce.workflow.json (Code node).\r\n * Paste into n8n Code node, or require this file in tests.\r\n */\r\n\r\nconst VALUE_MAPS = {\r\n  assistance_level: {\r\n    ind: 'Ind',\r\n    min_a: 'Min A',\r\n    mod_a: 'Mod A',\r\n    max_a: 'Max A',\r\n    dep: 'Dep.',\r\n  },\r\n  emotional_rating: {\r\n    good_buena: 'Good/Buena',\r\n    fair_regular: 'Fair/Regular',\r\n    poor_mala: 'Poor/Mala',\r\n  },\r\n  frequency: {\r\n    never_nunca: 'never/nunca',\r\n    seldom_raramente: 'seldom/raramente',\r\n    occasionally_ocacionalmente: 'occasionally/ocacionalmente',\r\n    frequent_frequentemente: 'frequent/frequentemente',\r\n    // manual list ids from older/template fills\r\n    item_1: 'seldom/raramente',\r\n    item_2: 'occasionally/ocacionalmente',\r\n    item_3: 'frequent/frequentemente',\r\n  },\r\n  intensity: {\r\n    item_1: 'mild/leve',\r\n    item_2: 'moderate/moderado',\r\n    item_3: 'severe/severo',\r\n    mild_leve: 'mild/leve',\r\n    moderate_moderado: 'moderate/moderado',\r\n    severe_severo: 'severe/severo',\r\n  },\r\n  verbal_outbursts: {\r\n    loud_alta_voz: 'loud/alta voz',\r\n    yell_vociferar: 'yell/vociferar',\r\n    scream_gritar: 'scream/gritar',\r\n    cry_llorar: 'cry /llorar',\r\n    say_hurtful_things_dice_frases_hirientes:\r\n      'say hurtful things/dice frases hirientes',\r\n    item_1: 'loud/alta voz',\r\n    item_2: 'yell/vociferar',\r\n    item_3: 'scream/gritar',\r\n    item_4: 'cry /llorar',\r\n    item_5: 'say hurtful things/dice frases hirientes',\r\n  },\r\n  physical_aggression: {\r\n    hit_golpea: 'hit/golpea',\r\n    kick_patea: 'kick/patea',\r\n    bite_muerde: 'bite/muerde',\r\n    spit_escupe_pinch_pellisca: 'spit/escupe - pinch/pellisca',\r\n    slam_doors_tira_las_puertas: 'slam doors/tira las puertas',\r\n    throw_objects_lanza_los_objetos: 'throw objects/lanza los objetos',\r\n    tear_papers_rompe_papeles: 'tear papers/rompe papeles',\r\n    damage_property_destruye_propiedad: 'damage property/destruye propiedad',\r\n    item_1: 'hit/golpea',\r\n    item_2: 'kick/patea',\r\n    item_3: 'bite/muerde',\r\n    item_4: 'spit/escupe - pinch/pellisca',\r\n    item_5: 'slam doors/tira las puertas',\r\n    item_6: 'throw objects/lanza los objetos',\r\n    item_7: 'tear papers/rompe papeles',\r\n    item_8: 'damage property/destruye propiedad',\r\n  },\r\n  spillage: {\r\n    item_1: 'Minimal',\r\n    item_2: 'Moderate',\r\n    item_3: 'Maximal',\r\n  },\r\n};\r\n\r\n/** Fixed English Name → SF API (matches generate-clinical-intake-sf.mjs). */\r\nconst LEVEL_ROWS = {\r\n  Undressing: {\r\n    'Shoes off': 'Undressing_Shoes_off__c',\r\n    'Socks off': 'Undressing_Socks_off__c',\r\n    'Shift off (pull over)': 'Undressing_Shift_off_pull_over__c',\r\n    'Shirt off (front opening after unbuttoning)':\r\n      'Undressing_Shirt_off_front_opening_af__c',\r\n    'Pants off': 'Undressing_Pants_off__c',\r\n    'Coat off': 'Undressing_Coat_off__c',\r\n  },\r\n  Dressing: {\r\n    'Shoes on': 'Dressing_Shoes_on__c',\r\n    'Socks on': 'Dressing_Socks_on__c',\r\n    'Shirt on (pull over)': 'Dressing_Shirt_on_pull_over__c',\r\n    'Shirt on (front opening no buttons included)':\r\n      'Dressing_Shirt_on_front_opening_no_bu__c',\r\n    'Pants on': 'Dressing_Pants_on__c',\r\n    'Coat on': 'Dressing_Coat_on__c',\r\n    'Ties shoes': 'Dressing_Ties_shoes__c',\r\n  },\r\n  Fasteners: {\r\n    'Open buttons': 'Fasteners_Open_buttons__c',\r\n    'Close buttons': 'Fasteners_Close_buttons__c',\r\n    'Open snaps': 'Fasteners_Open_snaps__c',\r\n    'Close snaps': 'Fasteners_Close_snaps__c',\r\n    'Zip up down': 'Fasteners_Zip_up_down__c',\r\n    'Engage zipper': 'Fasteners_Engage_zipper__c',\r\n  },\r\n  Toileting: {\r\n    'Initiates toileting': 'Toileting_Initiates_toileting__c',\r\n    'Manages clothing': 'Toileting_Manages_clothing__c',\r\n    'Wipes self': 'Toileting_Wipes_self__c',\r\n    'Hand washing': 'Toileting_Hand_washing__c',\r\n    'Sequencing task': 'Toileting_Sequencing_task__c',\r\n    'Bathroom mobility': 'Toileting_Bathroom_mobility__c',\r\n  },\r\n  Hygiene: {\r\n    Hygiene: 'Hygiene_Hygiene__c',\r\n    'Tooth brushing': 'Hygiene_Tooth_brushing__c',\r\n    Bathing: 'Hygiene_Bathing__c',\r\n    'Washing brush hair': 'Hygiene_Washing_brush_hair__c',\r\n    'Apply deodorant': 'Hygiene_Apply_deodorant__c',\r\n  },\r\n};\r\n\r\nconst FEEDING_ROWS = {\r\n  'Finger foods': ['Feeding_Finger_Foods_Level__c', 'Feeding_Finger_Foods_Spillage__c'],\r\n  'Uses spoon': ['Feeding_Uses_Spoon_Level__c', 'Feeding_Uses_Spoon_Spillage__c'],\r\n  'Uses fork': ['Feeding_Uses_Fork_Level__c', 'Feeding_Uses_Fork_Spillage__c'],\r\n  'Drink (open cup)': [\r\n    'Feeding_Drink_Open_Cup_Level__c',\r\n    'Feeding_Drink_Open_Cup_Spillage__c',\r\n  ],\r\n  'Drink (close cup)': [\r\n    'Feeding_Drink_Close_Cup_Level__c',\r\n    'Feeding_Drink_Close_Cup_Spillage__c',\r\n  ],\r\n  'Drink from a straw': [\r\n    'Feeding_Drink_From_Straw_Level__c',\r\n    'Feeding_Drink_From_Straw_Spillage__c',\r\n  ],\r\n  'Spreads & cuts with a knife': [\r\n    'Feeding_Spreads_Cuts_Knife_Level__c',\r\n    'Feeding_Spreads_Cuts_Knife_Spillage__c',\r\n  ],\r\n};\r\n\r\nconst EMOTIONAL_ROWS = {\r\n  Cooperation: 'Emotional_Cooperation__c',\r\n  Motivation: 'Emotional_Motivation__c',\r\n  'Frustration level': 'Emotional_Frustration_level__c',\r\n  Impulsivity: 'Emotional_Impulsivity__c',\r\n  'Response to limit setting': 'Emotional_Response_to_limit_setting__c',\r\n  'Safety awareness': 'Emotional_Safety_awareness__c',\r\n  'Coping skills': 'Emotional_Coping_skills__c',\r\n  'Tolerance for change in routine or plans':\r\n    'Emotional_Tolerance_for_change__c',\r\n  'Self-esteem': 'Emotional_Self_esteem__c',\r\n  'Self esteem': 'Emotional_Self_esteem__c',\r\n  'Separates from parent or familiar adult':\r\n    'Emotional_Separates_from_parent__c',\r\n};\r\n\r\nfunction engName(label) {\r\n  return String(label || '')\r\n    .split('/')[0]\r\n    .replace(/[–—]/g, '-')\r\n    .replace(/[^a-zA-Z0-9]+/g, ' ')\r\n    .trim()\r\n    .replace(/\\s+/g, ' ');\r\n}\r\n\r\nfunction first(value) {\r\n  if (Array.isArray(value)) return value.length ? value[0] : '';\r\n  return value == null ? '' : value;\r\n}\r\n\r\nfunction mapValue(raw, mapName) {\r\n  const id = String(first(raw) || '').trim();\r\n  if (!id) return undefined;\r\n  const map = VALUE_MAPS[mapName] || {};\r\n  if (Object.prototype.hasOwnProperty.call(map, id)) return map[id];\r\n  // already a SF picklist label/value\r\n  const values = Object.values(map);\r\n  if (values.includes(id)) return id;\r\n  return id;\r\n}\r\n\r\nfunction setIf(record, api, value) {\r\n  if (value === undefined || value === null || value === '') return;\r\n  record[api] = value;\r\n}\r\n\r\nfunction matchRowKey(name, table) {\r\n  const eng = engName(name);\r\n  if (table[eng]) return table[eng];\r\n  const lower = eng.toLowerCase();\r\n  for (const [k, v] of Object.entries(table)) {\r\n    if (k.toLowerCase() === lower) return v;\r\n    if (lower.startsWith(k.toLowerCase())) return v;\r\n  }\r\n  // soft match without punctuation\r\n  const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '');\r\n  const n = norm(eng);\r\n  for (const [k, v] of Object.entries(table)) {\r\n    if (norm(k) === n || n.startsWith(norm(k)) || norm(k).startsWith(n)) return v;\r\n  }\r\n  return null;\r\n}\r\n\r\nfunction rowProp(row, ...keys) {\r\n  if (!row || typeof row !== 'object') return undefined;\r\n  for (const k of keys) {\r\n    if (row[k] !== undefined && row[k] !== null) return row[k];\r\n  }\r\n  const lower = Object.fromEntries(\r\n    Object.entries(row).map(([k, v]) => [k.toLowerCase(), v]),\r\n  );\r\n  for (const k of keys) {\r\n    const v = lower[k.toLowerCase()];\r\n    if (v !== undefined && v !== null) return v;\r\n  }\r\n  return undefined;\r\n}\r\n\r\nfunction sectionChild(parent, ...names) {\r\n  if (!parent || typeof parent !== 'object') return undefined;\r\n  for (const n of names) {\r\n    if (parent[n] != null) return parent[n];\r\n  }\r\n  const keys = Object.keys(parent);\r\n  for (const n of names) {\r\n    const hit = keys.find((k) => k.toLowerCase() === n.toLowerCase());\r\n    if (hit) return parent[hit];\r\n  }\r\n  return undefined;\r\n}\r\n\r\nfunction mapLevelTables(record, adsl) {\r\n  for (const [section, rows] of Object.entries(LEVEL_ROWS)) {\r\n    const list = sectionChild(adsl, section);\r\n    if (!Array.isArray(list)) continue;\r\n    for (const row of list) {\r\n      const api = matchRowKey(rowProp(row, 'Name', 'name', 'label'), rows);\r\n      if (!api) continue;\r\n      setIf(record, api, mapValue(rowProp(row, 'Level', 'level'), 'assistance_level'));\r\n    }\r\n  }\r\n}\r\n\r\nfunction mapFeeding(record, adsl) {\r\n  const list = sectionChild(adsl, 'Feeding');\r\n  if (!Array.isArray(list)) return;\r\n  for (const row of list) {\r\n    const pair = matchRowKey(rowProp(row, 'Name', 'name', 'label'), FEEDING_ROWS);\r\n    if (!pair) continue;\r\n    const [levelApi, spillApi] = pair;\r\n    setIf(record, levelApi, mapValue(rowProp(row, 'Level', 'level'), 'assistance_level'));\r\n    setIf(\r\n      record,\r\n      spillApi,\r\n      mapValue(rowProp(row, 'Spillage', 'spillage'), 'spillage'),\r\n    );\r\n  }\r\n}\r\n\r\nfunction mapEmotional(record, emotionalSection) {\r\n  const list =\r\n    sectionChild(emotionalSection, 'Emotional', 'Emotional history') ||\r\n    (Array.isArray(emotionalSection) ? emotionalSection : null);\r\n  if (!Array.isArray(list)) return;\r\n  for (const row of list) {\r\n    const api = matchRowKey(rowProp(row, 'Name', 'name', 'label'), EMOTIONAL_ROWS);\r\n    if (!api) continue;\r\n    setIf(\r\n      record,\r\n      api,\r\n      mapValue(rowProp(row, 'Rating', 'rating'), 'emotional_rating'),\r\n    );\r\n  }\r\n}\r\n\r\nfunction mapTantrums(record, tantrums) {\r\n  if (!tantrums || typeof tantrums !== 'object') return;\r\n  setIf(\r\n    record,\r\n    'Tantrum_Frequency__c',\r\n    mapValue(sectionChild(tantrums, 'Frequency', 'frequency'), 'frequency'),\r\n  );\r\n  setIf(\r\n    record,\r\n    'Tantrum_Intensity__c',\r\n    mapValue(sectionChild(tantrums, 'Intensity', 'intensity'), 'intensity'),\r\n  );\r\n  setIf(\r\n    record,\r\n    'Meltdowns_Per_Day__c',\r\n    first(\r\n      sectionChild(\r\n        tantrums,\r\n        'meltdowns per day',\r\n        'meltdowns_per_day',\r\n        'Meltdowns per day',\r\n      ),\r\n    ),\r\n  );\r\n  setIf(\r\n    record,\r\n    'Meltdowns_Per_Week__c',\r\n    first(\r\n      sectionChild(\r\n        tantrums,\r\n        'meltdowns per week',\r\n        'meltdowns_per_week',\r\n        'Meltdowns per week',\r\n      ),\r\n    ),\r\n  );\r\n  setIf(\r\n    record,\r\n    'Aggression_Verbally__c',\r\n    mapValue(\r\n      sectionChild(tantrums, 'verbally', 'Verbally', 'aggression_verbally'),\r\n      'verbal_outbursts',\r\n    ),\r\n  );\r\n  setIf(\r\n    record,\r\n    'Aggression_Physically__c',\r\n    mapValue(\r\n      sectionChild(tantrums, 'physically', 'Physically', 'aggression_physically'),\r\n      'physical_aggression',\r\n    ),\r\n  );\r\n}\r\n\r\nfunction findSection(sections, ...names) {\r\n  return sectionChild(sections, ...names);\r\n}\r\n\r\nfunction mainValue(main, ...keys) {\r\n  for (const k of keys) {\r\n    const v = main?.[k];\r\n    if (v !== undefined && v !== null && v !== '') return v;\r\n  }\r\n  if (!main) return undefined;\r\n  const lower = Object.fromEntries(\r\n    Object.entries(main).map(([k, v]) => [k.toLowerCase().replace(/\\s+/g, ' '), v]),\r\n  );\r\n  for (const k of keys) {\r\n    const v = lower[k.toLowerCase().replace(/\\s+/g, ' ')];\r\n    if (v !== undefined && v !== null && v !== '') return v;\r\n  }\r\n  return undefined;\r\n}\r\n\r\n/**\r\n * @param {object} input - webhook/body or filled document\r\n * @returns {{ sfRecord: object, meta: object }}\r\n */\r\nfunction mapClinicalIntake(input) {\r\n  // n8n Webhook may nest under body; DocEngine submit uses { data: { sections } }\r\n  const body =\r\n    input?.body && typeof input.body === 'object' && (input.body.data || input.body.document || input.body.sections)\r\n      ? input.body\r\n      : input;\r\n\r\n  const doc =\r\n    body?.data ||\r\n    body?.document ||\r\n    body?.filled ||\r\n    body?.values ||\r\n    body?.doc ||\r\n    body;\r\n\r\n  const sections = doc?.sections || body?.sections || {};\r\n  const main = findSection(sections, 'Main') || {};\r\n  const adsl =\r\n    findSection(sections, 'ADSL tables', 'ADSL', 'ADL', 'ADLs') || {};\r\n  const emotional = findSection(\r\n    sections,\r\n    'Emotional history',\r\n    'Emotional',\r\n    'Emotional History',\r\n  );\r\n  const tantrums = findSection(sections, 'Tantrums', 'Tantrum', 'Aggression');\r\n\r\n  const record = {};\r\n\r\n  setIf(record, 'Form_Id__c', body?.formId || body?.form_id || doc?.formId);\r\n  setIf(\r\n    record,\r\n    'Template_Id__c',\r\n    body?.templateId || body?.template_id || doc?.templateId,\r\n  );\r\n  setIf(\r\n    record,\r\n    'Submission_Id__c',\r\n    body?.submissionId || body?.submission_id || doc?.submissionId,\r\n  );\r\n\r\n  const submitted =\r\n    body?.submittedAt ||\r\n    body?.createdAt ||\r\n    doc?.submittedAt ||\r\n    (doc?.time ? new Date(doc.time).toISOString().slice(0, 10) : undefined);\r\n  setIf(\r\n    record,\r\n    'Submitted_At__c',\r\n    submitted ? String(submitted).slice(0, 10) : undefined,\r\n  );\r\n\r\n  setIf(\r\n    record,\r\n    'Child_Name__c',\r\n    mainValue(main, 'Child name', 'Child Name', 'child_name'),\r\n  );\r\n  setIf(\r\n    record,\r\n    'Assessment_Date__c',\r\n    mainValue(main, 'Child Date', 'Assessment Date', 'Child_Date'),\r\n  );\r\n  setIf(\r\n    record,\r\n    'Person_Providing_Info__c',\r\n    mainValue(main, 'Person info', 'Person Providing Info', 'Person info'),\r\n  );\r\n  setIf(record, 'Allergies__c', mainValue(main, 'Allergies'));\r\n  setIf(\r\n    record,\r\n    'Current_Medications__c',\r\n    mainValue(main, 'Current Medications'),\r\n  );\r\n  setIf(\r\n    record,\r\n    'Therapies_Past__c',\r\n    mainValue(main, 'Therapies _past', 'Therapies_past', 'Therapies Past'),\r\n  );\r\n  setIf(\r\n    record,\r\n    'Therapies_Current__c',\r\n    mainValue(main, 'Therapies_current', 'Therapies Current'),\r\n  );\r\n  setIf(record, 'School__c', mainValue(main, 'School'));\r\n  setIf(record, 'Concerns__c', mainValue(main, 'Concerns'));\r\n  setIf(record, 'Goals__c', mainValue(main, 'Goals'));\r\n\r\n  mapLevelTables(record, adsl);\r\n  mapFeeding(record, adsl);\r\n  mapEmotional(record, emotional);\r\n  mapTantrums(record, tantrums);\r\n\r\n  try {\r\n    record.Payload_JSON__c = JSON.stringify(doc).slice(0, 131000);\r\n  } catch {\r\n    /* ignore */\r\n  }\r\n\r\n  return {\r\n    sfRecord: record,\r\n    meta: {\r\n      fieldCount: Object.keys(record).length,\r\n      sectionKeys: Object.keys(sections),\r\n      adslKeys: Object.keys(adsl || {}),\r\n    },\r\n  };\r\n}\n\n// --- n8n Code node entry ---\nconst input = items[0].json;\nconst { sfRecord, meta } = mapClinicalIntake(input);\nreturn [{ json: { ...sfRecord, _meta: meta } }];\n"
+      },
+      "id": "parse-clinical-intake",
+      "name": "Map to Clinical_Intake__c",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        280,
+        300
+      ],
+      "notesInFlow": true,
+      "notes": "Maps catalog/manual ids (min_a, good_buena, item_2, …) to SF picklist values. Outputs flat Clinical_Intake__c fields."
+    },
+    {
+      "parameters": {
+        "jsCode": "const j = items[0].json;\nconst { _meta, ...sf } = j;\nreturn [{ json: sf }];\n"
+      },
+      "id": "strip-meta",
+      "name": "Strip _meta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SF_INSTANCE_URL }}/services/data/v59.0/sobjects/Clinical_Intake__c/",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "salesforceOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "sf-http-create",
+      "name": "Salesforce Create",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        760,
+        300
+      ],
+      "notesInFlow": true,
+      "notes": "Creates Clinical_Intake__c via REST. Set SF_INSTANCE_URL (e.g. https://goldendent--devsandbox.sandbox.my.salesforce.com) and attach Salesforce OAuth2 credentials.",
+      "credentials": {
+        "salesforceOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Salesforce account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, id: $json.id, success: $json.success, fields: $('Map to Clinical_Intake__c').item.json._meta } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "respond-ok",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1000,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Map to Clinical_Intake__c",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map to Clinical_Intake__c": {
+      "main": [
+        [
+          {
+            "node": "Strip _meta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Strip _meta": {
+      "main": [
+        [
+          {
+            "node": "Salesforce Create",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Salesforce Create": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "pinData": {},
+  "versionId": "1"
+}
